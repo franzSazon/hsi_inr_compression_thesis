@@ -1,0 +1,90 @@
+% ======================================================================
+%  preamble.tex  --  packages, layout, headings, macros
+%  Layout below is copied from the Google Doc proposal (Letter, 1.5in left,
+%  1in elsewhere, 12pt Times, double spacing, page number top-right).
+%  TODO: confirm against the UP Mindanao CSM thesis manual.
+% ======================================================================
+
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}                 % Times-like text + math
+\usepackage[scaled=0.9]{helvet}
+\usepackage{courier}
+\usepackage{microtype}
+
+% ---- page geometry -----------------------------------------------------
+\usepackage[letterpaper,left=1.5in,right=1in,top=1in,bottom=1in,headheight=14.5pt]{geometry}
+\usepackage{setspace}
+\doublespacing
+\setlength{\parindent}{0.5in}
+\setlength{\parskip}{0pt}
+\usepackage{pdflscape}                % landscape pages (schedule)
+
+% ---- math ---------------------------------------------------------------
+\usepackage{amsmath,amssymb,bm}
+\usepackage{chngcntr}
+\counterwithout{equation}{chapter}    % (1), (2), ... across the whole document
+\counterwithout{figure}{chapter}
+\counterwithout{table}{chapter}
+
+% ---- tables, lists, graphics -------------------------------------------
+\usepackage{array,booktabs,longtable,multirow,colortbl}
+\usepackage{xcolor}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\graphicspath{{figures/}}
+\usepackage{caption}
+\captionsetup{labelsep=period,justification=raggedright,singlelinecheck=false,font={singlespacing}}
+\captionsetup[table]{position=above}
+\captionsetup[figure]{position=below}
+
+% ---- bibliography (natbib + BibTeX; no biber needed) ----------------------
+\usepackage[authoryear,round,comma]{natbib}
+\setlength{\bibhang}{0.5in}
+\setlength{\bibsep}{6pt}
+\renewcommand{\bibname}{LITERATURE CITED}
+\renewcommand{\bibsection}{\chapter{\bibname}}
+
+% ---- links -------------------------------------------------------------------
+\usepackage[hyphens]{url}
+\usepackage[hidelinks,pdfusetitle]{hyperref}
+\usepackage{bookmark}
+\usepackage[capitalise,noabbrev]{cleveref}
+\crefname{figure}{Figure}{Figures}
+\crefname{table}{Table}{Tables}
+\crefname{equation}{Equation}{Equations}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{doi:~\nolinkurl{#1}}}
+
+% ---- headings: all unnumbered, CSM-style ------------------------------------
+\usepackage{titlesec}
+\setcounter{secnumdepth}{-1}
+\setcounter{tocdepth}{2}
+\titleformat{\chapter}[block]{\normalfont\bfseries\filcenter}{}{0pt}{}
+\titlespacing*{\chapter}{0pt}{0pt}{0pt}
+\titleformat{\section}[block]{\normalfont\bfseries}{}{0pt}{}
+\titlespacing*{\section}{0pt}{0pt}{0pt}
+\titleformat{\subsection}[block]{\normalfont\bfseries\itshape}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{0pt}{0pt}
+\titleformat{\paragraph}[runin]{\normalfont\bfseries}{}{0pt}{}
+\titlespacing*{\paragraph}{\parindent}{0pt}{0.6em}
+
+% ---- running head: page number top-right ---------------------------------
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[R]{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyhead[R]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+% ---- figure placeholder: shows the real file once it exists in figures/ ---
+%      \figureslot{label}{file-stem-without-extension}{caption}
+\newcommand{\figureslot}[3]{%
+  \begin{figure}[htbp]
+    \centering\singlespacing
+    \IfFileExists{figures/#2.png}{%
+      \includegraphics[width=\linewidth,height=0.55\textheight,keepaspectratio]{#2.png}}{%
+      \fbox{\parbox[c][0.18\textheight][c]{0.85\linewidth}{\centering\small\texttt{TODO figure: figures/#2.png}}}}
+    \caption{#3}\label{#1}
+  \end{figure}}
+
+% ---- project macros (add your notation here) ---------------------------------
+% \newcommand{\Hcube}{\mathcal{X}}

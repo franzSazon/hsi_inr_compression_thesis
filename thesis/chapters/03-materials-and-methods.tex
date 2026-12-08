@@ -1,0 +1,211 @@
+% !TEX root = ../main.tex
+\chapter{MATERIALS AND METHODS}
+
+This chapter of the study details the research methods and experimental framework used to evaluate the efficacy of INRs for hyperspectral image compression. The study follows a quantitative experimental design, structured into four primary phases: Requirements Analysis, Data Acquisition, Implementation, and Performance Evaluation.
+
+\figureslot{fig:methodology-flowchart}{fig01-methodology-flowchart}{Flowchart of the methodology of the study}
+
+\figureslot{fig:implementation-flowchart}{fig02-implementation-flowchart}{Flowchart of the implementation phase of the study}
+
+\section{Requirement Phase}
+
+This study will be implemented using Python, utilizing the PyTorch framework for developing the Deep Learning models (SIREN and AlexNet). Standard libraries such as NumPy and Scikit-learn will be used for data manipulation and metric calculation (PCA, SAM, PSNR). Regarding hardware specifications, the training of INR models requires ``instance-specific optimization,'' which is computationally intensive. Therefore, all experiments will be conducted on a high-performance computing setup equipped with an NVIDIA RTX 3090 GPU with 24 GB of Video RAM. The system utilizes an AMD Ryzen 9 5950X processor and 64 GB DDR4 of system memory to efficiently handle the loading and processing of large HSI cubes.
+
+\section{Dataset Acquisition}
+
+The HSI dataset that will be utilized in this study is the Papaya Fruit Maturity dataset, developed and provided by \citet{garillos2021}. The dataset consists of 253 papaya fruit samples (Carica papaya L.) collected in Taiwan, with each sample manually labeled into one of six maturity stages (MS1-MS6), which serve as the ground-truth for the classification task. For each sample, two types of data were acquired: (1) high-resolution visible-light (RGB) images and (2) high-dimensional hyperspectral (HSI) data cubes. The HSI data, which is the focus of this study, was captured using an Imec SNAPSCAN VNIR imaging system. Each HSI cube possesses 150 spectral channels ranging from 470 nm to 900 nm. This high dimensionality results in a massive data volume, with raw HSI files cited at approximately 1.3 GB each, making it an ideal candidate for evaluating compression.
+
+\figureslot{fig:papaya-hsi-sample}{fig03-papaya-hsi-sample}{An example of a hyperspectral image data of a sample papaya (Lifted from \citeauthor{garillos2021}, \citeyear{garillos2021}).}
+
+\section{Implementation Phase}
+
+The main contribution of this study is the development of an INR-based compression pipeline. This phase concerns itself with the direct transformation of raw HSI data into a compact neural representation and its subsequent reconstruction. \cref{fig:implementation-flowchart} describes the flow, in which it outlines how the study will implement the INR-based compression using SIREN.
+
+\subsection{Loading and preparing HSI cubes}
+
+The initial step involves loading the raw hyperspectral data cubes into the experimental environment. Using the open-source Python module Spectral Python (SPy), SPy is utilized to read the .hdr and binary files associated with the ENVI format used in the dataset, ensuring accurate extraction of the 3D spectral cubes. Once the data is loaded, the data undergoes preprocessing to facilitate the training of the coordinate-based neural networks. This will employ the same principles done by \citet{rezasoltani2023}.
+
+\paragraph{Grid Generation.} A 2D coordinate grid $U$ is generated, where $U = \{(x,y) \mid 1 \le x \le W, 1 \le y \le H\}$. These integer pixel locations are then normalized to the domain $[-1, 1] \times [-1, 1]$ to ensure stable gradient propagation within the SIREN network.
+
+\paragraph{Tensor Flattening.} The 3D hypercube $I \in \mathbb{R}^{W \times H \times C}$ (where $C=150$) is reshaped into a set of training pairs. Each pair consists of a 2D spatial coordinate $(x, y)$ as the input and the corresponding $C$-dimensional spectral signature vector $\mathbf{s} \in \mathbb{R}^{150}$ as the ground truth target.
+
+\paragraph{Spectral Normalization.} The spectral reflectance values in the target vectors are normalized to the range $[0, 1]$. This aligns the data distribution with the output range of the neural network, facilitating faster convergence during the encoding optimization.
+
+\subsection{Constructing the SIREN MLP}
+
+Prior to training, the INR model is constructed using a Sinusoidal Representation Network (SIREN) architecture, implemented using the PyTorch deep learning framework. Unlike standard Multi-Layer Perceptrons (MLPs) that rely on piecewise linear activations (e.g., ReLU), this network utilizes periodic sine activation functions to enable the modeling of fine-grained high-frequency details.
+
+\paragraph{Architecture design.} The network is designed as a fully connected MLP consisting of an input layer, multiple hidden layers, and an output layer.
+
+\paragraph{Input layer.} Accepts a 2D spatial coordinate vector $(x, y)$, representing the normalized pixel location.
+
+\paragraph{Hidden layer.} To determine the optimal number of hidden layers for this papaya dataset the study will explore a constrained search space of MLPs with hidden layers of varying depths and widths. The network structure is defined by two primary hyperparameters: the number of hidden layers ($n_h$) and the width of these layers ($w_h$). This process involves training multiple candidate architectures to convergence and selecting the configuration that yields the highest Peak Signal-to-Noise Ratio (PSNR).
+
+\paragraph{Output layer.} The final layer is a linear projection that maps the hidden features to a 150-dimensional vector, corresponding to the full spectral signature of the pixel across the 470--900 nm range.
+
+\subsection{Encoding: training the SIREN MLP}
+
+As stated in the literature review, this phase will be the longest and most computationally expensive. In the encoding phase, the SIREN network is trained to learn a continuous implicit representation of the specific hyperspectral data cube. Unlike traditional machine learning training, which seeks to generalize to unseen data, this phase involves ``overfitting'' the network to a single instance of the target HSI cube until the loss function is minimized.
+
+\figureslot{fig:siren-architecture}{fig04-siren-architecture}{Model architecture diagram of the SIREN MLP.}
+
+\paragraph{Objective function.} The encoding process is formulated as an optimization problem where the goal is to minimize the difference between the network's predicted spectral signature and the ground-truth spectral values at every spatial coordinate. Following the protocol of \citet{rezasoltani2023}, the network parameters $\Theta$ are optimized by minimizing the Mean Squared Error (MSE) loss function:
+
+\begin{equation}
+  \label{eq:mse-loss}
+  \mathcal{L}(\Theta) = \frac{1}{|U|} \sum_{(x,y) \in U} \left\| f_\Theta(x,y) - \mathbf{I}[x,y] \right\|_2^2
+\end{equation}
+
+where:
+
+\begin{quote}
+$U$: is the set of all spatial coordinates in the image grid; and
+
+$f_\Theta(x,y)$: is the spectral vector predicted by the SIREN network at coordinate $(x,y)$; and
+
+$\mathbf{I}[x,y]$: is the ground-truth spectral vector from the original HSI cube at coordinate $(x,y)$; and
+
+$\|\cdot\|_2^2$: denotes the squared $L_2$ norm (Euclidean distance).
+\end{quote}
+
+\paragraph{Model training and hyperparameters.} To ensure stable convergence and fair comparison with existing literature, the training process adopts the specific hyperparameter settings established by \citet{rezasoltani2023}. The SIREN network parameters are optimized using the Adam optimizer, a standard adaptive learning rate algorithm, with a fixed learning rate of $2 \times 10^{-4}$. The training loop continues iteratively until the loss function plateaus, typically at around 15,000 iterations as seen from the study of \citet{rezasoltani2023}, ensuring the model has effectively ``overfitted'' the spectral signal.
+
+\subsection{Compression: quantizing model weights}
+
+Once the SIREN network has converged and effectively minimized the loss function, the learned parameters ($\Theta$) serve as the implicit representation of the data. However, storing these parameters in their default training precision (32-bit floating-point or FP32) does not inherently guarantee significant compression, particularly for deeper network architectures. To achieve the target storage efficiency, the model weights undergo quantization, a process that reduces the bit-width of the parameters while preserving their representational capability.
+
+\paragraph{Quantization.} Following the methodology of \citet{rezasoltani2023} and the general principles outlined by \citet{dupont2021}, the learned weights are converted from FP32 precision to 16-bit floating-point (FP16) format. This half-precision quantization immediately reduces the storage footprint by 50\% relative to the raw model size.
+
+\subsection{Decoding: reconstructing the HSI using the new weights}
+
+The decoding phase exploits the resolution independence and querying capabilities of the INR framework. Because the SIREN architecture models the hyperspectral data as a continuous function $f_\Theta(x,y)$, reconstruction is performed in two distinct modes depending on the evaluation objective:
+
+\paragraph{Global Reconstruction.} This reconstruction will be done to assess the compression quality. The model reconstructs the hyperspectral cube at its original full resolution. A query grid covering all spatial coordinates ($1024 \times 1024$) is passed to the network, generating the complete $1024 \times 1024 \times 150$ data cube. This full reconstruction is necessary to perform pixel-to-pixel comparisons against the ground-truth raw data using metrics that will be discussed in the next section.
+
+\paragraph{Direct Patch Synthesis.} This reconstruction will be done for the use of downstream classification. To address the ``Curse of Dimensionality'' during the application phase, the study utilizes the INR's ability to create an arbitrary representation space. Instead of holding the massive uncompressed file in memory, specific coordinate grids corresponding only to the nine required $32 \times 32$ sub-regions are generated. The network performs a forward pass to predict spectral values only for these locations. This reconstruction will further assess whether INR-based compression maintains the spatial-spectral relationships required for classification while bypassing the memory bottlenecks associated with processing full gigabyte-scale hypercubes.
+
+\figureslot{fig:inr-compression-framework}{fig05-inr-compression-framework}{INR-Compression framework diagram.}
+
+\section{Fidelity evaluation}
+
+To assess the quality of the INR-based compression, the reconstructed hyperspectral data is evaluated against the original ground-truth data using three quantitative metrics. These metrics are selected to measure fidelity across three distinct dimensions: pixel-wise intensity accuracy, spatial structural integrity, and spectral shape preservation.
+
+\paragraph{Peak Signal-to-Noise Ratio (PSNR).} To quantify the pixel-wise reconstruction error, the Peak Signal-to-Noise Ratio (PSNR) is employed. As utilized by \citet{rezasoltani2023} in their baseline study, PSNR measures the ratio between the maximum possible power of a signal and the power of the corrupting noise (reconstruction error). It is defined as:
+
+\begin{equation}
+  \label{eq:psnr}
+  \mathrm{PSNR} = 10 \cdot \log_{10}\left(\frac{R^2}{\mathrm{MSE}}\right)
+\end{equation}
+
+Where:
+
+\begin{quote}
+$R$ : the maximum possible pixel value (e.g., 1.0 for normalized float data); and
+
+$\mathrm{MSE}$: the Mean Squared Error between the original image $I$ and the reconstructed image $\hat{I}$, calculated as: $\mathrm{MSE} = \frac{1}{N}\sum_{i=1}^{N}(I_i - \hat{I}_i)^2$.
+\end{quote}
+
+A higher PSNR value indicates a lower reconstruction error and higher image quality.
+
+\paragraph{Structural Similarity Index (SSIM).} While PSNR measures absolute errors, it does not necessarily correlate with perceived structural quality. To address this limitation of the metric, the Structural Similarity Index (SSIM) is used to evaluate the degradation of structural information (e.g., edges and textures). Originally proposed by \citet{wang2004} and reviewed as a standard HSI metric by \citet{dua2020}, SSIM compares the luminance ($l$), contrast ($c$), and structure ($s$) of two image windows $x$ and $y$:
+
+\begin{equation}
+  \label{eq:ssim}
+  \mathrm{SSIM}(x, y) = \frac{(2\mu_x\mu_y + C_1)(2\sigma_{xy} + C_2)}{(\mu_x^2 + \mu_y^2 + C_1)(\sigma_x^2 + \sigma_y^2 + C_2)}
+\end{equation}
+
+Where:
+
+\begin{quote}
+$\mu_x, \mu_y$: the local means of $x$ and $y$; and
+
+$\sigma_x^2, \sigma_y^2$: the local variances; and
+
+$\sigma_{xy}$: the local covariance.$C_1, C_2$ are constants to stabilize the division.
+\end{quote}
+
+\paragraph{Spectral Angle Mapper (SAM).} The most critical metric for hyperspectral data analysis is the Spectral Angle Mapper (SAM). Unlike PSNR or SSIM, which operate spatially, SAM measures the fidelity of the spectral signature vector at each pixel. As defined by \citet{kruse1993} and emphasized in HSI processing reviews by \citet{ghamisi2017}, SAM calculates the angle $\theta$ between the ground-truth spectral vector $\mathbf{t}$ and the reconstructed spectral vector $\mathbf{r}$:
+
+\begin{equation}
+  \label{eq:sam}
+  \mathrm{SAM}(\mathbf{t}, \mathbf{r}) = \cos^{-1}\left(\frac{\mathbf{t} \cdot \mathbf{r}}{\|\mathbf{t}\|_2 \|\mathbf{r}\|_2}\right)
+\end{equation}
+
+Where:
+
+$\mathbf{t} \cdot \mathbf{r}$: the dot product of the vectors; and
+
+\begin{quote}
+$\|\cdot\|_2$: denotes the Euclidean norm.
+\end{quote}
+
+\section{Dimension Reduction}
+
+Following the implementation of the compression pipeline, the study prepares three distinct datasets to facilitate a rigorous comparative analysis. As depicted in the methodology flowchart (\cref{fig:methodology-flowchart}), these datasets represent the Experimental Group (INR), the Baseline Group (PCA), and the Control Group (Patch-Based). To ensure compatibility with the downstream classifier, all three methods are standardized to produce spatial-spectral patches of size $32 \times 32 \times 150$.
+
+\paragraph{Patch-based sampling (original).} This method serves as the ``gold standard'' for classification performance. Since processing the full $2048 \times 1088 \times 150$ hypercubes are computationally infeasible, spatial dimension reduction is applied via patching. From each raw ground-truth hypercube, non-overlapping 3D sub-regions of size $32 \times 32 \times 150$ are extracted. These patches retain the pristine, uncompressed spectral signatures and serve as the upper-bound benchmark for the classifier.
+
+\paragraph{PCA reduction (baseline).} To represent traditional linear dimension reduction, Principal Component Analysis (PCA) is applied as the baseline comparison. The raw hyperspectral cubes are flattened, and PCA is performed to extract the principal components that explain 99\% of the spectral variance.
+
+\paragraph{INR compression (proposed method).} To evaluate the utility of the proposed framework, the ``Experimental'' dataset is generated using the Direct Patch Synthesis technique described in the Implementation Phase. The pre-trained SIREN networks that represent the compressed data are queried at the specific coordinate grids corresponding to the required $32 \times 32$ patches. This results in a reconstructed dataset that mirrors the dimensions of the raw patches but contains the approximations and potential artifacts introduced by the neural compression.
+
+\section{Image Classification}
+
+To evaluate the downstream usability of the compressed HSI data, a deep learning image classification experiment is conducted. Specifically, this experiment involves a multi-class classification task where the model is trained to categorize the papaya samples into one of six distinct maturity stages (MS), labeled as MS1 through MS6. These stages represent the progressive ripening of the fruit, ranging from the earliest stage of maturity (MS1) to the overripe stage (MS6), typically distinguished by the increasing percentage of yellow coloration on the fruit peel \citep{garillos2021}. To ensure a rigorous comparative evaluation, this classification workflow is executed independently on three distinct datasets: the proposed INR-reconstructed data, the PCA-reduced baseline, and the original Patch-based data, which serves as the upper bound. The goal of this phase is not to develop a new state-of-the-art classifier, but to use a standard benchmark model to assess whether the INR-reconstructed data retains sufficient discriminative information compared to the original raw data.
+
+\figureslot{fig:alexnet-diagram}{fig06-alexnet-diagram}{AlexNet model diagram for a papaya hypercube (Lifted from \citeauthor{garillos2021}, \citeyear{garillos2021}).}
+
+\paragraph{Classification model.} This study employs AlexNet, the pioneering Convolutional Neural Network (CNN) architecture that revolutionized visual object recognition in 2012 \citep{zaidi2022}. Structurally, the network is composed of eight learned layers: five convolutional layers followed by three fully connected (dense) layers. The initial convolutional layers are responsible for hierarchical feature extraction, utilizing $3 \times 3$ kernels in the first layer to capture broad spatial patterns, followed by smaller filters in subsequent layers to resolve fine-grained details. Non-linearity is introduced via Rectified Linear Unit (ReLU) activations applied after every layer, while Max Pooling layers are interleaved to downsample spatial dimensions and reduce computational load. To prevent overfitting, Dropout regularization is applied to the fully connected layers. The final output layer is modified to a Softmax classifier with six neurons, corresponding to the probabilities of the six papaya maturity stages (MS1--MS6).
+
+As noted by \citet{garillos2021}, AlexNet remains a highly viable model for real-time applications due to its relatively shallow depth of only eight layers, which facilitates faster training times compared to deeper modern architectures like ResNet. By using this established, robust classifier, the study isolates the quality of the input data as the primary variable affecting performance.
+
+\paragraph{AlexNet training configuration.} To maintain consistency with the baseline study by \citet{garillos2021}, the AlexNet classifier is trained using a specific set of hyperparameters optimized for this papaya dataset. The model utilizes a learning rate of 0.0001 and a batch size of 100 to ensure stable gradient descent during the learning process. Furthermore, the dataset is partitioned following the established ratio of 60\% for training, 30\% for validation, and 10\% for testing, ensuring a rigorous evaluation of the model's ability to generalize to unseen compressed data.
+
+\section{Performance Evaluation}
+
+The final phase of the study involves a quantitative assessment of the proposed framework. To determine whether the INR-based compression is a viable alternative to traditional methods, the experimental results are evaluated across two distinct dimensions: Classification Performance and Computational Efficiency. This comparative analysis measures the proposed INR framework against the PCA baseline and the original Patch-based data (upper bound) to strictly quantify the trade-offs between storage compactness, reconstruction fidelity, and downstream usability.
+
+\paragraph{Overall Accuracy (OA).} Defined as the ratio of correctly classified samples to the total number of samples. While intuitive, \citet{tharwat2021} notes that accuracy can be misleading for imbalanced datasets, necessitating the use of additional metrics.
+
+\begin{equation}
+  \label{eq:accuracy}
+  \mathrm{Accuracy} = \frac{\mathrm{TP} + \mathrm{TN}}{\mathrm{TP} + \mathrm{TN} + \mathrm{FP} + \mathrm{FN}}
+\end{equation}
+
+\paragraph{Precision (Positive Predictive Value).} This metric measures the proportion of positive identifications that were actually correct.
+
+\begin{equation}
+  \label{eq:precision}
+  \mathrm{Precision} = \frac{\mathrm{TP}}{\mathrm{TP} + \mathrm{FP}}
+\end{equation}
+
+\paragraph{Recall (Sensitivity).} Also known as the True Positive Rate (TPR), recall measures the proportion of actual positives that were identified correctly. As emphasized by \citet{tharwat2021}, this metric is critical for minimizing false negatives (missed detections).
+
+\begin{equation}
+  \label{eq:recall}
+  \mathrm{Recall} = \frac{\mathrm{TP}}{\mathrm{TP} + \mathrm{FN}}
+\end{equation}
+
+\paragraph{F1-Score.} This metric represents the harmonic mean of precision and recall. Unlike accuracy, which can be biased in datasets with uneven class distributions, the F1-score provides a single metric that balances both false positives and false negatives. A high F1-score indicates that the classifier successfully balances precision and recall \citep{tharwat2021}.
+
+\begin{equation}
+  \label{eq:f1}
+  \mathrm{F1} = 2 \cdot \frac{\mathrm{Precision} \cdot \mathrm{Recall}}{\mathrm{Precision} + \mathrm{Recall}}
+\end{equation}
+
+\paragraph{Receiver Operating Characteristic - Area Under Curve (ROC-AUC).} To evaluate the discriminative ability of the classifier across different decision thresholds, the ROC-AUC score is utilized. The ROC curve plots the True Positive Rate against the False Positive Rate ($\mathrm{FPR} = 1 - \mathrm{Specificity}$) at various threshold settings \citep{tharwat2021}. Since this is a multi-class problem (MS1--MS6), the AUC is calculated using a One-vs-Rest (OvR) strategy. For each maturity stage, the class is treated as ``positive'' while all other stages are treated as ``negative.'' The final AUC score is reported as the macro-average across all six classes, providing a scalar value representing the model's aggregate discriminative capability independent of specific decision thresholds \citep{tharwat2021}.
+
+\subsection{Computational Efficiency Metrics}
+
+To comprehensively evaluate practical feasibility, computational efficiency metrics will be rigorously recorded and compared across all experimental methods: the proposed INR framework, the PCA baseline, and the original Patch-Based approach. This assessment aims to quantify the trade-offs inherent in the INR's 'slow encoding, fast decoding' paradigm relative to the operational costs of the baseline techniques. The following specific metrics are recorded:
+
+\paragraph{Compression Ratio (CR).} The ratio of the uncompressed data size to the compressed data size.
+
+\begin{equation}
+  \label{eq:cr}
+  \mathrm{CR} = \frac{\text{Size of Original HSI Cube (bits)}}{\text{Size of Quantized Network Weights (bits)}}
+\end{equation}
+
+\paragraph{Encoding Time.} The total wall-clock time (in seconds) required to train the SIREN network to convergence for a single hyperspectral cube. This measures the computational cost of the compression phase. In the context of PCA, this will be the computational time to fit the estimator and project the high-dimensional data into principal components. For Patch-Based sampling, this will be the preprocessing time required to extract, crop, and save the spatial sub-regions from the raw hypercube.
+
+\paragraph{Decoding Time.} The total wall-clock time (in seconds) required to perform a forward pass through the network to synthesize the required data (either the full cube or the specific patches). This measures the latency of accessing the data for downstream analysis. To compare this with PCA, the study will look at the time it takes to perform the ``inverse transform'' to reconstruct the approximation of the original cube. For the patch-based sampling, the decoding time will be based on the time it takes to load those patches from the disk into memory (I/O latency).

@@ -1,0 +1,26 @@
+# LaTeX build output
+thesis/build/
+*.aux
+*.log
+*.out
+*.toc
+*.lof
+*.lot
+*.bbl
+*.blg
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# Python / data
+__pycache__/
+.venv/
+.ipynb_checkpoints/
+data/*
+!data/README.md
+*.npy
+*.pt
+*.pth
+*.hdr
+*.raw
+.DS_Store
