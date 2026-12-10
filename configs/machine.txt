@@ -1,0 +1,7 @@
+OS: Windows-11-10.0.26200-SP0
+Python: 3.14.5
+CPU: Intel64 Family 6 Model 183 Stepping 1, GenuineIntel (16 cores)
+RAM: 47.8 GB
+GPU: NVIDIA GeForce RTX 3080, 10.0 GB
+NVIDIA driver: 596.49
+PyTorch: 2.15.0+cu132 (CUDA 13.2)
