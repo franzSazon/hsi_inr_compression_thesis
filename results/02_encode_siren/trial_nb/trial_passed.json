@@ -1,0 +1,12 @@
+{
+ "passed": "2026-12-16T08:30:35",
+ "checks": [
+  "process was ended mid-run, then the restart skipped finished cubes",
+  "all trial cubes finished",
+  "weight files are 48,968 bytes",
+  "patch files have the right shape and values in [0, 1]",
+  "patch_max_diff <= 0.0001",
+  "pap048_d1_s1 within 0.05 dB of the search (now 30.9807, search 30.9807, difference +0.0000)",
+  "pap001_d1_s1 filled 3 invalid patch pixels"
+ ]
+}
