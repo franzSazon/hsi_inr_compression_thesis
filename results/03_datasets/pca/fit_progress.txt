@@ -1,0 +1,2 @@
+fit 356 of 356 cubes  pap114_d1_s2  pixels 356622743  load 834 s  sums 612 s
+updated: 2026-12-18T13:49:33
