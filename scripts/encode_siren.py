@@ -4,7 +4,7 @@ Run from the repository root:
     .venv\\Scripts\\python.exe scripts\\encode_siren.py                  all cubes in the master CSV
     .venv\\Scripts\\python.exe scripts\\encode_siren.py --out <folder> --cubes <Cube_ID> ...
 
-Output folder (default results/02_encode_siren/run):
+Output folder (default results/02_encode_siren):
     settings.json          settings of the run; a restart with other settings is refused
     weights/<cube>.bin     FP16 weights, 48,968 bytes
     patches/<cube>.npy     nine decoded patches, float32, shape (9, 32, 32, 150), order as in roi.json
@@ -208,7 +208,7 @@ def keep_awake():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    ap.add_argument("--out", default=str(ROOT / "results" / "02_encode_siren" / "run"))
+    ap.add_argument("--out", default=str(ROOT / "results" / "02_encode_siren"))
     ap.add_argument("--cubes", nargs="+", help="Cube_IDs to encode (default: all)")
     args = ap.parse_args()
 

@@ -1,0 +1,58 @@
+{
+ "dataset": "raw_patches",
+ "dtype": "float32",
+ "patch_shape": [
+  9,
+  32,
+  32,
+  150
+ ],
+ "source": "src.loading.load_cube",
+ "rule": "invalid if any band invalid, clipped to 0 to 1, no rescaling, invalid patch pixels filled with the median of valid neighbours",
+ "roi": {
+  "roi_x": 470,
+  "roi_y": 32,
+  "roi_size": 1024,
+  "patch_size": 32,
+  "patch_corners_xy": [
+   [
+    726,
+    256
+   ],
+   [
+    982,
+    256
+   ],
+   [
+    1238,
+    256
+   ],
+   [
+    726,
+    512
+   ],
+   [
+    982,
+    512
+   ],
+   [
+    1238,
+    512
+   ],
+   [
+    726,
+    768
+   ],
+   [
+    982,
+    768
+   ],
+   [
+    1238,
+    768
+   ]
+  ],
+  "invalid_above": 1000000.0,
+  "source": "Garillos-Manliguez and Chiang (2021), subregion figure"
+ }
+}
