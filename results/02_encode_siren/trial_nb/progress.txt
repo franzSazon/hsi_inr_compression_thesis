@@ -1,3 +1,0 @@
-3 of 3 finished, 0 failed
-last: [2/2] pap007_d1_s1  PSNR 29.827 dB  train 64 s  total 67 s  left 0:00:00 (ends Wed 08:30)
-updated: 2026-12-16T08:30:34
