@@ -1,0 +1,66 @@
+{
+ "arm": "jpeg",
+ "quality": 17,
+ "patches_dtype": "float32",
+ "codec": {
+  "unit": "one grayscale JPEG per band, 150 per cube, each band coded alone",
+  "to_8_bit": "round half to even of value times 255, values already clipped to 0 to 1",
+  "encoder": "Pillow save, format JPEG, mode L, baseline, optimized Huffman tables, standard quantization tables scaled by the quality",
+  "decoder": "Pillow open, 8 bit value divided by 255 as float32",
+  "size": "sum of the byte counts of the 150 JPEG files, headers included, valid mask not counted"
+ },
+ "libraries": {
+  "pillow": "13.0.0",
+  "libjpeg": "8.0",
+  "libjpeg_turbo": "3.2.0"
+ },
+ "fill": "none, invalid pixels stay zero as loaded and are not scored",
+ "decoded": "the whole ROI is decoded, then the nine patches are cut from it",
+ "source": "src.loading.load_cube",
+ "roi": {
+  "roi_x": 470,
+  "roi_y": 32,
+  "roi_size": 1024,
+  "patch_size": 32,
+  "patch_corners_xy": [
+   [
+    726,
+    256
+   ],
+   [
+    982,
+    256
+   ],
+   [
+    1238,
+    256
+   ],
+   [
+    726,
+    512
+   ],
+   [
+    982,
+    512
+   ],
+   [
+    1238,
+    512
+   ],
+   [
+    726,
+    768
+   ],
+   [
+    982,
+    768
+   ],
+   [
+    1238,
+    768
+   ]
+  ],
+  "invalid_above": 1000000.0,
+  "source": "Garillos-Manliguez and Chiang (2021), subregion figure"
+ }
+}
