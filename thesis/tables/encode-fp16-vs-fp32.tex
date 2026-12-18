@@ -1,0 +1,20 @@
+% !TEX root = ../main.tex
+% Written by notebooks/paper_tables_and_figures.ipynb. To change it, edit the notebook and run it again.
+\begin{table}[htbp]
+\centering
+{\singlespacing\small
+\caption{Scores of the FP16 weights against the FP32 weights, mean over the 512 cubes. The difference is FP16 minus FP32. The last column is the largest absolute difference found in any cube.}\label{tab:encode-fp16-vs-fp32}
+\begin{tabular}{llcccc}
+\toprule
+Scores on & Measure & FP32 & FP16 & Mean difference & Largest difference \\
+\midrule
+ROI & PSNR, dB & $30.010$ & $30.009$ & $-0.0012$ & $0.0117$ \\
+ & SSIM & $0.6702$ & $0.6702$ & $-0.00001$ & $0.00006$ \\
+ & SAM, rad & $0.0875$ & $0.0875$ & $0.00000$ & $0.00002$ \\
+\midrule
+Nine patches & PSNR, dB & $31.976$ & $31.975$ & $-0.0011$ & $0.0210$ \\
+ & SSIM & $0.6563$ & $0.6563$ & $-0.00000$ & $0.00035$ \\
+ & SAM, rad & $0.0534$ & $0.0534$ & $0.00000$ & $0.00012$ \\
+\bottomrule
+\end{tabular}}
+\end{table}

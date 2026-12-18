@@ -1,0 +1,29 @@
+% !TEX root = ../main.tex
+% Written by notebooks/paper_tables_and_figures.ipynb. To change it, edit the notebook and run it again.
+\begin{table}[htbp]
+\centering
+{\singlespacing\small
+\caption{Settings of the SIREN encoder, the same for every cube. The rate is in bits per pixel per band, bpppb, counted over the ROI. The compression ratio compares the stored weights with the ROI as FP32 values.}\label{tab:encode-settings}
+\begin{tabular}{ll}
+\toprule
+Setting & Value \\
+\midrule
+Model & SIREN from position $(x, y)$ to 150 bands \\
+Depth, hidden to hidden layers after the first & 8 \\
+Linear layers in total & 10 \\
+Width of the hidden layers & 46 \\
+Sine frequency $\omega_0$ & 20 \\
+Parameters & 24,484 \\
+Optimizer & Adam, learning rate 0.0001 \\
+Training steps per cube & 30,000 \\
+Pixels per step & 8,192 \\
+Seed & 0 \\
+ROI & $1024 \times 1024$ pixels, 150 bands \\
+Patches per cube & 9, each $32 \times 32$ pixels \\
+Stored weights & FP16, 48,968 bytes per cube \\
+Rate of the stored weights & 0.00249 bpppb \\
+Rate if stored in FP32 & 0.00498 bpppb \\
+Compression against the FP32 ROI & $12{,}848 \times$ \\
+\bottomrule
+\end{tabular}}
+\end{table}

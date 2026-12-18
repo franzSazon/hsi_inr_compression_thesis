@@ -1,0 +1,20 @@
+% !TEX root = ../main.tex
+% Written by notebooks/paper_tables_and_figures.ipynb. To change it, edit the notebook and run it again.
+\begin{table}[htbp]
+\centering
+{\singlespacing\footnotesize\setlength{\tabcolsep}{2pt}
+\caption{Reconstruction scores of the 512 encoded cubes by data split, as mean $\pm$ standard deviation over cubes. ROI scores use all valid pixels of the ROI. Patch scores use the nine patches of each cube. SAM is in radians.}\label{tab:encode-scores-by-split}
+\begin{tabular}{@{}lr*{6}{c}@{}}
+\toprule
+ & & \multicolumn{3}{c}{ROI} & \multicolumn{3}{c}{Nine patches} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+Split & $n$ & PSNR, dB & SSIM & SAM, rad & PSNR, dB & SSIM & SAM, rad \\
+\midrule
+train & 356 & $30.00 \pm 1.06$ & $0.668 \pm 0.093$ & $0.0901 \pm 0.0286$ & $31.95 \pm 1.93$ & $0.654 \pm 0.098$ & $0.0538 \pm 0.0141$ \\
+val & 78 & $29.97 \pm 1.11$ & $0.668 \pm 0.092$ & $0.0826 \pm 0.0213$ & $31.92 \pm 1.89$ & $0.655 \pm 0.095$ & $0.0528 \pm 0.0132$ \\
+test & 78 & $30.08 \pm 0.81$ & $0.680 \pm 0.074$ & $0.0810 \pm 0.0220$ & $32.13 \pm 1.53$ & $0.667 \pm 0.080$ & $0.0519 \pm 0.0115$ \\
+\midrule
+all & 512 & $30.01 \pm 1.03$ & $0.670 \pm 0.090$ & $0.0875 \pm 0.0269$ & $31.98 \pm 1.86$ & $0.656 \pm 0.095$ & $0.0534 \pm 0.0136$ \\
+\bottomrule
+\end{tabular}}
+\end{table}

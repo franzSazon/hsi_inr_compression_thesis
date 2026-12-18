@@ -1,0 +1,13 @@
+% Written by paper_tables_and_figures.ipynb. Paste what you need into a chapter.
+
+\input{tables/encode-settings}
+\input{tables/encode-scores-by-split}
+\input{tables/encode-scores-by-class}
+\input{tables/encode-fp16-vs-fp32}
+\input{tables/encode-timing}
+
+\figureslot{fig:encode-psnr-by-class}{encode-psnr-by-class}{Reconstruction scores of the 512 encoded cubes by class. Each dot is one cube and the bar marks the mean of the class.}
+\figureslot{fig:encode-roi-comparison}{encode-roi-comparison}{Raw and decoded ROI of 3 cubes, with the root mean square error over the 150 bands. The cubes have the lowest, median and highest PSNR of all cubes. Colours are the bands nearest 640, 550 and 470 nm, not the colours of the eye. White squares mark the nine patches. Grey pixels are invalid and were not used or scored.}
+\figureslot{fig:encode-patches}{encode-patches}{The nine 32 x 32 patches of cube pap071\_d3\_s2 as the classifier receives them, raw and decoded, with the root mean square error over the 150 bands. Patch numbers are as in the ROI figure.}
+\figureslot{fig:encode-spectra}{encode-spectra}{Spectra of single pixels of cube pap071\_d3\_s2, raw and decoded, at the centres of patches 1, 5 and 9.}
+\figureslot{fig:encode-error-by-band}{encode-error-by-band}{Root mean square error of the decoded ROI at each wavelength, over the valid pixels, for the cubes of the ROI figure.}
