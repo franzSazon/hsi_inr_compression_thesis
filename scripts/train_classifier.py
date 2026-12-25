@@ -5,7 +5,8 @@ Usage, from the repository root:
         --out-root /content/drive/MyDrive/thesis_datasets/04_classify --seed 0
     add --trial-epochs 3 for a short timing trial, which never reads the test set.
     add --tune to compare setups on validation only, which never reads the test set.
-    --variant picks the setup: base (the agreed one, default), std, std_bn or std_decay.
+    --variant picks the setup: base (the agreed one, default), std, std_bn, std_decay,
+    std_aug or std_decay_aug.
 
 Data: <data-root>/<dataset>/patches/<cube>.npy, shape (9, 32, 32, C), float32.
 The split and labels come from data/HSI_DATASET_master.csv only, columns Split and Label_6Class.
@@ -14,6 +15,8 @@ The other variants depart from the paper, and each adds to standardization:
     std        each channel minus the training patches' mean, divided by their standard deviation
     std_bn     std plus batch normalization in the model
     std_decay  std plus a cosine learning rate decay from the starting rate towards 0
+    std_aug    std plus random flips and 90 degree rotations of the training patches
+    std_decay_aug  std_decay plus random flips and 90 degree rotations of the training patches
 
 Per epoch: train on the shuffled training patches, then score the validation set per patch and
 per cube. A cube's prediction is the mean of its nine softmax outputs. The model kept for testing
@@ -59,7 +62,9 @@ MASTER = ROOT / "data" / "HSI_DATASET_master.csv"
 DATASETS = ("raw", "pca", "jpeg_q01", "jpeg_q17", "siren")
 N_CLASSES, N_PATCHES, PATCH = 6, 9, 32
 VARIANTS = {"base": {}, "std": {"standardize": True}, "std_bn": {"standardize": True, "batch_norm": True},
-            "std_decay": {"standardize": True, "cosine_decay": True}}
+            "std_decay": {"standardize": True, "cosine_decay": True},
+            "std_aug": {"standardize": True, "augment": True},
+            "std_decay_aug": {"standardize": True, "cosine_decay": True, "augment": True}}
 CODE_FILES = ("src/md_alexnet.py", "scripts/train_classifier.py")
 
 
@@ -185,6 +190,24 @@ def standardize(x, mean, std):
     return x
 
 
+def augment(x, choice):
+    """Give each patch of a batch one of the 8 flip and 90 degree rotation forms of a square.
+
+    x has shape (n, C, 32, 32) and is changed in place. choice holds n integers from 0 to 7:
+    bit 4 transposes, bit 1 flips rows, bit 2 flips columns. 0 leaves the patch as it is.
+    """
+    for t in range(1, 8):
+        idx = torch.nonzero(choice == t).flatten()
+        if len(idx) == 0:
+            continue
+        a = x[idx]
+        if t & 4:
+            a = a.transpose(2, 3)
+        dims = [d for bit, d in ((1, 2), (2, 3)) if t & bit]
+        x[idx] = a.flip(dims) if dims else a
+    return x
+
+
 def sync(device):
     if device.type == "cuda":
         torch.cuda.synchronize()
@@ -243,6 +266,8 @@ def main():
         config["input_scaling"] = "per channel, mean and std of the training patches"
     if use.get("batch_norm"):
         config["model"] += ", with batch normalization (eps 1e-3, momentum 0.01)"
+    if use.get("augment"):
+        config["augmentation"] = "one of the 8 flip and 90 degree rotation forms per training patch and epoch"
     config["lr_schedule"] = "cosine to 0 over the epochs" if use.get("cosine_decay") else "constant"
     if (run / "config.json").is_file():
         old = json.loads((run / "config.json").read_text())
@@ -325,6 +350,8 @@ def main():
     for epoch in range(state["epoch"] + 1, epochs + 1):
         perm = torch.from_numpy(np.random.default_rng([args.seed, epoch]).permutation(n)).to(data_dev)
         model.train()
+        if use.get("augment"):          # one draw per sample, from the seed and epoch so a resume repeats it
+            forms = torch.from_numpy(np.random.default_rng([args.seed, epoch, 1]).integers(0, 8, n)).to(device)
         if use.get("cosine_decay"):
             for g in opt.param_groups:
                 g["lr"] = config["lr"] * 0.5 * (1 + math.cos(math.pi * (epoch - 1) / epochs))
@@ -334,6 +361,8 @@ def main():
         for i in range(0, n, bs):
             idx = perm[i:i + bs]
             xb, yb = X_tr[idx].to(device, non_blocking=True), Y_tr[idx].to(device, non_blocking=True)
+            if use.get("augment"):
+                xb = augment(xb, forms[i:i + bs])
             logits = model(xb)
             loss = F.cross_entropy(logits, yb)
             opt.zero_grad(set_to_none=True)
