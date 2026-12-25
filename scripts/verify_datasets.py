@@ -1,6 +1,7 @@
 """Checks a copy of the patch datasets against the hashes stored with them.
 
-Usage: python scripts/verify_datasets.py <folder that holds raw, pca, jpeg_q01, jpeg_q17 and siren>
+Usage: python scripts/verify_datasets.py <folder that holds raw, pca, jpeg_q01, jpeg_q17 and siren> [name ...]
+Give one or more dataset names after the folder to check only those, for example: ... /content/data raw
 For raw, pca and the JPEG points the record holds the SHA-256 of the patch array bytes.
 For siren the manifest holds the SHA-256 of each file, patches and weights.
 Reads only. Prints PASS or FAIL for each dataset.
@@ -54,10 +55,13 @@ def check_manifest(folder):
     return len(man), problems
 
 
-def main(root):
+ALL = ("raw", "pca", "jpeg_q01", "jpeg_q17", "siren")
+
+
+def main(root, names=ALL):
     root = Path(root)
     ok = True
-    for name in ("raw", "pca", "jpeg_q01", "jpeg_q17", "siren"):
+    for name in names:
         folder = root / name
         if not folder.is_dir():
             print(f"FAIL  {name}: folder not found at {folder}")
@@ -70,11 +74,11 @@ def main(root):
             print(f"FAIL  {name}: {len(problems)} problems, first: {problems[:3]}")
         else:
             print(f"PASS  {name}: {n} {unit} match their stored hashes")
-    print("\nALL DATASETS VERIFIED" if ok else "\nSOME DATASETS FAILED, copy them again")
+    print("\nALL CHECKED DATASETS VERIFIED" if ok else "\nSOME DATASETS FAILED, copy them again")
     return 0 if ok else 1
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
+    if len(sys.argv) < 2 or any(n not in ALL for n in sys.argv[2:]):
         sys.exit(__doc__)
-    sys.exit(main(sys.argv[1]))
+    sys.exit(main(sys.argv[1], sys.argv[2:] or ALL))
