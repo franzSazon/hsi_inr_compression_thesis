@@ -13,25 +13,36 @@ The paper used Keras. Where Keras and PyTorch defaults differ, the Keras ones ar
 no padding, Glorot uniform weights and zero biases. ReLU follows every convolution and the two
 hidden FC layers, as in AlexNet; the figure does not draw the activations.
 The softmax is left to the loss and to predict_proba.
+
+batch_norm=True is a departure from the paper: batch normalization between each convolution or hidden
+FC layer and its ReLU, with the Keras defaults (momentum 0.99, which is 0.01 in PyTorch, and eps 1e-3).
 """
 import torch
 from torch import nn
 
 
 class MDAlexNet(nn.Module):
-    def __init__(self, in_channels, n_classes=6, dropout=0.4):
+    def __init__(self, in_channels, n_classes=6, dropout=0.4, batch_norm=False):
         super().__init__()
+        def block(layer, *after):
+            norm = []
+            if batch_norm:
+                cls = nn.BatchNorm2d if isinstance(layer, nn.Conv2d) else nn.BatchNorm1d
+                n = layer.out_channels if isinstance(layer, nn.Conv2d) else layer.out_features
+                norm = [cls(n, eps=1e-3, momentum=0.01)]
+            return [layer, *norm, nn.ReLU(), *after]
+
         self.features = nn.Sequential(
-            nn.Conv2d(in_channels, 48, 3, stride=2), nn.ReLU(), nn.MaxPool2d(3, stride=1),
-            nn.Conv2d(48, 128, 3, stride=2), nn.ReLU(), nn.MaxPool2d(2, stride=1),
-            nn.Conv2d(128, 192, 2, stride=1), nn.ReLU(),
-            nn.Conv2d(192, 192, 2, stride=1), nn.ReLU(),
-            nn.Conv2d(192, 128, 2, stride=1), nn.ReLU(), nn.MaxPool2d(2, stride=1),
+            *block(nn.Conv2d(in_channels, 48, 3, stride=2), nn.MaxPool2d(3, stride=1)),
+            *block(nn.Conv2d(48, 128, 3, stride=2), nn.MaxPool2d(2, stride=1)),
+            *block(nn.Conv2d(128, 192, 2, stride=1)),
+            *block(nn.Conv2d(192, 192, 2, stride=1)),
+            *block(nn.Conv2d(192, 128, 2, stride=1), nn.MaxPool2d(2, stride=1)),
         )
         self.classifier = nn.Sequential(
             nn.Flatten(),
-            nn.Linear(128, 2048), nn.ReLU(), nn.Dropout(dropout),
-            nn.Linear(2048, 2048), nn.ReLU(), nn.Dropout(dropout),
+            *block(nn.Linear(128, 2048), nn.Dropout(dropout)),
+            *block(nn.Linear(2048, 2048), nn.Dropout(dropout)),
             nn.Linear(2048, n_classes),
         )
         for m in self.modules():
