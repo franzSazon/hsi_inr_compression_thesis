@@ -16,7 +16,8 @@ The test set is loaded and scored once, after the last epoch, with that model.
 
 Output, in <out-root>/<dataset>/seed<seed>, or trial_seed<seed> for a trial:
     config.json        settings that must not change on resume, written once
-    ckpt.pt            model, optimizer, random states, history and best model, every --ckpt-every
+    ckpt.pt            model, optimizer, random states, history and best model, every --ckpt-every,
+                       default 25,
                        epochs, removed when the run finishes
     history.csv        one row per epoch
     sessions.json      GPU, versions, code hashes and epochs of each session
@@ -174,7 +175,7 @@ def main():
     ap.add_argument("--epochs", type=int, default=200)
     ap.add_argument("--trial-epochs", type=int, default=None,
                     help="short timing trial with this many epochs; the test set is not read")
-    ap.add_argument("--ckpt-every", type=int, default=5)
+    ap.add_argument("--ckpt-every", type=int, default=25)
     ap.add_argument("--data-on-cpu", action="store_true", help="keep the arrays in CPU memory")
     ap.add_argument("--allow-cpu", action="store_true", help="for testing the code without a GPU")
     args = ap.parse_args()
