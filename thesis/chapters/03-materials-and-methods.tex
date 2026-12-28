@@ -96,7 +96,7 @@ The decoding phase uses the ability of the INR framework to be queried at select
 
 \section{Fidelity evaluation}
 
-To assess the quality of the INR-based compression, the reconstructed hyperspectral data is evaluated against the original ground-truth data using three quantitative metrics. These metrics are selected to measure fidelity across three distinct dimensions: pixel-wise intensity accuracy, spatial structural integrity, and spectral shape preservation.
+To assess the quality of the compression, the reconstructed hyperspectral data was evaluated against the preprocessed original data using three quantitative metrics. These metrics were selected to measure fidelity across three distinct dimensions: pixel-wise intensity accuracy, spatial structural integrity, and spectral shape preservation. Each metric was computed per cube on the valid pixels only, once for the whole region of interest and once for the nine patches, and then averaged over the 512 cubes. The SIREN, PCA, and JPEG reconstructions were scored in the same way.
 
 \paragraph{Peak Signal-to-Noise Ratio (PSNR).} To quantify the pixel-wise reconstruction error, the Peak Signal-to-Noise Ratio (PSNR) is employed. As utilized by \citet{rezasoltani2023} in their baseline study, PSNR measures the ratio between the maximum possible power of a signal and the power of the corrupting noise (reconstruction error). It is defined as:
 
@@ -108,14 +108,14 @@ To assess the quality of the INR-based compression, the reconstructed hyperspect
 Where:
 
 \begin{quote}
-$R$ : the maximum possible pixel value (e.g., 1.0 for normalized float data); and
+$R$ : the maximum possible pixel value, which is 1.0 for the clipped data; and
 
-$\mathrm{MSE}$: the Mean Squared Error between the original image $I$ and the reconstructed image $\hat{I}$, calculated as: $\mathrm{MSE} = \frac{1}{N}\sum_{i=1}^{N}(I_i - \hat{I}_i)^2$.
+$\mathrm{MSE}$: the Mean Squared Error between the original data $I$ and the reconstruction $\hat{I}$, calculated as: $\mathrm{MSE} = \frac{1}{N}\sum_{i=1}^{N}(I_i - \hat{I}_i)^2$, where $N$ counts all valid pixels in all bands.
 \end{quote}
 
 A higher PSNR value indicates a lower reconstruction error and higher image quality.
 
-\paragraph{Structural Similarity Index (SSIM).} While PSNR measures absolute errors, it does not necessarily correlate with perceived structural quality. To address this limitation of the metric, the Structural Similarity Index (SSIM) is used to evaluate the degradation of structural information (e.g., edges and textures). Originally proposed by \citet{wang2004} and reviewed as a standard HSI metric by \citet{dua2020}, SSIM compares the luminance ($l$), contrast ($c$), and structure ($s$) of two image windows $x$ and $y$:
+\paragraph{Structural Similarity Index (SSIM).} While PSNR measures absolute errors, it does not necessarily correlate with perceived structural quality. To address this limitation of the metric, the Structural Similarity Index (SSIM) was used to evaluate the degradation of structural information (e.g., edges and textures). Originally proposed by \citet{wang2004} and reviewed as a standard HSI metric by \citet{dua2020}, SSIM compares the luminance ($l$), contrast ($c$), and structure ($s$) of two image windows $x$ and $y$. It was computed for each band with an $11 \times 11$ Gaussian window with a standard deviation of 1.5, using only windows with no invalid pixel, and averaged over all windows and bands:
 
 \begin{equation}
   \label{eq:ssim}
@@ -129,10 +129,12 @@ $\mu_x, \mu_y$: the local means of $x$ and $y$; and
 
 $\sigma_x^2, \sigma_y^2$: the local variances; and
 
-$\sigma_{xy}$: the local covariance.$C_1, C_2$ are constants to stabilize the division.
+$\sigma_{xy}$: the local covariance; and
+
+$C_1, C_2$: constants to stabilize the division, set to $0.01^2$ and $0.03^2$.
 \end{quote}
 
-\paragraph{Spectral Angle Mapper (SAM).} The most critical metric for hyperspectral data analysis is the Spectral Angle Mapper (SAM). Unlike PSNR or SSIM, which operate spatially, SAM measures the fidelity of the spectral signature vector at each pixel. As defined by \citet{kruse1993} and emphasized in HSI processing reviews by \citet{ghamisi2017}, SAM calculates the angle $\theta$ between the ground-truth spectral vector $\mathbf{t}$ and the reconstructed spectral vector $\mathbf{r}$:
+\paragraph{Spectral Angle Mapper (SAM).} The third metric is the Spectral Angle Mapper (SAM). Unlike PSNR, which measures the error of individual values, and SSIM, which compares local windows within a band, SAM measures the fidelity of the spectral signature vector at each pixel. As defined by \citet{kruse1993} and emphasized in HSI processing reviews by \citet{ghamisi2017}, SAM calculates the angle $\theta$ between the ground-truth spectral vector $\mathbf{t}$ and the reconstructed spectral vector $\mathbf{r}$. The angle was averaged over the valid pixels and is reported in radians, where a lower value means a closer spectral shape:
 
 \begin{equation}
   \label{eq:sam}
@@ -141,9 +143,9 @@ $\sigma_{xy}$: the local covariance.$C_1, C_2$ are constants to stabilize the di
 
 Where:
 
+\begin{quote}
 $\mathbf{t} \cdot \mathbf{r}$: the dot product of the vectors; and
 
-\begin{quote}
 $\|\cdot\|_2$: denotes the Euclidean norm.
 \end{quote}
 
