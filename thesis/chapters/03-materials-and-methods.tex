@@ -39,56 +39,58 @@ The initial step involved loading the raw hyperspectral data cubes into the expe
 
 \subsection{Constructing the SIREN MLP}
 
-Prior to training, the INR model is constructed using a Sinusoidal Representation Network (SIREN) architecture, implemented using the PyTorch deep learning framework. Unlike standard Multi-Layer Perceptrons (MLPs) that rely on piecewise linear activations (e.g., ReLU), this network utilizes periodic sine activation functions to enable the modeling of fine-grained high-frequency details.
+Prior to training, the INR model was constructed using a Sinusoidal Representation Network (SIREN) architecture, implemented using the PyTorch deep learning framework. Unlike standard Multi-Layer Perceptrons (MLPs) that rely on piecewise linear activations (e.g., ReLU), this network utilizes periodic sine activation functions to enable the modeling of fine-grained high-frequency details.
 
 \paragraph{Architecture design.} The network is designed as a fully connected MLP consisting of an input layer, multiple hidden layers, and an output layer.
 
 \paragraph{Input layer.} Accepts a 2D spatial coordinate vector $(x, y)$, representing the normalized pixel location.
 
-\paragraph{Hidden layer.} To determine the optimal number of hidden layers for this papaya dataset the study will explore a constrained search space of MLPs with hidden layers of varying depths and widths. The network structure is defined by two primary hyperparameters: the number of hidden layers ($n_h$) and the width of these layers ($w_h$). This process involves training multiple candidate architectures to convergence and selecting the configuration that yields the highest Peak Signal-to-Noise Ratio (PSNR).
+\paragraph{Hidden layer.} To determine the size of the network for this papaya dataset, the study explored a constrained search space of MLPs with varying depths and widths. The network structure is defined by two primary hyperparameters: the number of hidden-to-hidden layers after the first layer ($n_h$) and the width of these layers ($w_h$). The search used 24 training cubes, four per maturity stage and each from a different fruit. It first compared network sizes from 0.005 to 0.05 bits per pixel per band (bpppb) at 32-bit precision and depths from 2 to 12 layers, with the width computed from the two. It then compared learning rates from $1 \times 10^{-4}$ to $5 \times 10^{-4}$ and values of $\omega_0$ from 20 to 60. Two smaller sizes, 0.001 and 0.002 bpppb, were added after these two stages. A rule fixed before the search favored the smallest network with a mean PSNR within 0.5 dB and a mean SAM within 0.01 rad of the best result. The final configuration and how it relates to this rule are reported in the results.
 
 \paragraph{Output layer.} The final layer is a linear projection that maps the hidden features to a 150-dimensional vector, corresponding to the full spectral signature of the pixel across the 470--900 nm range.
 
 \subsection{Encoding: training the SIREN MLP}
 
-As stated in the literature review, this phase will be the longest and most computationally expensive. In the encoding phase, the SIREN network is trained to learn a continuous implicit representation of the specific hyperspectral data cube. Unlike traditional machine learning training, which seeks to generalize to unseen data, this phase involves ``overfitting'' the network to a single instance of the target HSI cube until the loss function is minimized.
+As expected from the literature review, this was the most computationally expensive phase of the INR pipeline. In the encoding phase, the SIREN network was trained to learn a continuous implicit representation of the specific hyperspectral data cube. Unlike traditional machine learning training, which seeks to generalize to unseen data, this phase involves ``overfitting'' the network to a single instance of the target HSI cube. A separate network was trained for each of the 512 cubes.
 
 \figureslot{fig:siren-architecture}{fig04-siren-architecture}{Model architecture diagram of the SIREN MLP.}
 
-\paragraph{Objective function.} The encoding process is formulated as an optimization problem where the goal is to minimize the difference between the network's predicted spectral signature and the ground-truth spectral values at every spatial coordinate. Following the protocol of \citet{rezasoltani2023}, the network parameters $\Theta$ are optimized by minimizing the Mean Squared Error (MSE) loss function:
+\paragraph{Objective function.} The encoding process is formulated as an optimization problem where the goal is to minimize the difference between the network's predicted spectral signature and the ground-truth spectral values. As in \citet{rezasoltani2023}, the network parameters $\Theta$ were optimized by minimizing the Mean Squared Error (MSE). At each training step, the loss was computed on a random batch of valid pixels:
 
 \begin{equation}
   \label{eq:mse-loss}
-  \mathcal{L}(\Theta) = \frac{1}{|U|} \sum_{(x,y) \in U} \left\| f_\Theta(x,y) - \mathbf{I}[x,y] \right\|_2^2
+  \mathcal{L}(\Theta) = \frac{1}{|B|\,C} \sum_{(x,y) \in B} \left\| f_\Theta(x,y) - \tilde{\mathbf{I}}[x,y] \right\|_2^2
 \end{equation}
 
 where:
 
 \begin{quote}
-$U$: is the set of all spatial coordinates in the image grid; and
+$B$: is the batch of 8,192 coordinates drawn at random from the valid pixels of the region; and
+
+$C$: is the number of spectral bands, 150; and
 
 $f_\Theta(x,y)$: is the spectral vector predicted by the SIREN network at coordinate $(x,y)$; and
 
-$\mathbf{I}[x,y]$: is the ground-truth spectral vector from the original HSI cube at coordinate $(x,y)$; and
+$\tilde{\mathbf{I}}[x,y] = 2\,\mathbf{I}[x,y] - 1$: is the ground-truth spectral vector at coordinate $(x,y)$, scaled to $[-1, 1]$; and
 
 $\|\cdot\|_2^2$: denotes the squared $L_2$ norm (Euclidean distance).
 \end{quote}
 
-\paragraph{Model training and hyperparameters.} To ensure stable convergence and fair comparison with existing literature, the training process adopts the specific hyperparameter settings established by \citet{rezasoltani2023}. The SIREN network parameters are optimized using the Adam optimizer, a standard adaptive learning rate algorithm, with a fixed learning rate of $2 \times 10^{-4}$. The training loop continues iteratively until the loss function plateaus, typically at around 15,000 iterations as seen from the study of \citet{rezasoltani2023}, ensuring the model has effectively ``overfitted'' the spectral signal.
+\paragraph{Model training and hyperparameters.} The SIREN network parameters were initialized with the scheme of \citet{sitzmann2020} and optimized using the Adam optimizer, a standard adaptive learning rate algorithm, which was also used by \citet{rezasoltani2023}. The learning rate and $\omega_0$ were fixed to the values selected in the architecture search. Every cube was trained for 30,000 steps with the same settings and the same random seed. Training for 60,000 steps was tested beforehand on two of the search cubes, and was to be used only if it raised the mean PSNR by at least 0.1 dB. Every 500 steps, the PSNR was measured on a fixed random set of 2,048 valid pixels, and the weights with the highest PSNR were kept.
 
 \subsection{Compression: quantizing model weights}
 
-Once the SIREN network has converged and effectively minimized the loss function, the learned parameters ($\Theta$) serve as the implicit representation of the data. However, storing these parameters in their default training precision (32-bit floating-point or FP32) does not inherently guarantee significant compression, particularly for deeper network architectures. To achieve the target storage efficiency, the model weights undergo quantization, a process that reduces the bit-width of the parameters while preserving their representational capability.
+Once the SIREN network was trained, the learned parameters ($\Theta$) served as the implicit representation of the data. However, storing these parameters in their default training precision (32-bit floating-point or FP32) uses more storage than needed. To reduce the stored size further, the model weights underwent quantization, a process that reduces the bit-width of the parameters while aiming to preserve their representational capability.
 
-\paragraph{Quantization.} Following the methodology of \citet{rezasoltani2023} and the general principles outlined by \citet{dupont2021}, the learned weights are converted from FP32 precision to 16-bit floating-point (FP16) format. This half-precision quantization immediately reduces the storage footprint by 50\% relative to the raw model size.
+\paragraph{Quantization.} Following the methodology of \citet{rezasoltani2023} and the general principles outlined by \citet{dupont2021}, the learned weights were converted from FP32 precision to 16-bit floating-point (FP16) format. This half-precision quantization reduces the storage footprint by 50\% relative to the FP32 model. No entropy coding was applied. All reconstructions used for classification were decoded from the stored FP16 weights. The FP32 weights were scored for reconstruction fidelity only, to measure the effect of the quantization.
 
 \subsection{Decoding: reconstructing the HSI using the new weights}
 
-The decoding phase exploits the resolution independence and querying capabilities of the INR framework. Because the SIREN architecture models the hyperspectral data as a continuous function $f_\Theta(x,y)$, reconstruction is performed in two distinct modes depending on the evaluation objective:
+The decoding phase uses the ability of the INR framework to be queried at selected positions. Because the SIREN architecture models the hyperspectral data as a function $f_\Theta(x,y)$ of the pixel position, reconstruction was performed in two distinct modes depending on the evaluation objective:
 
-\paragraph{Global Reconstruction.} This reconstruction will be done to assess the compression quality. The model reconstructs the hyperspectral cube at its original full resolution. A query grid covering all spatial coordinates ($1024 \times 1024$) is passed to the network, generating the complete $1024 \times 1024 \times 150$ data cube. This full reconstruction is necessary to perform pixel-to-pixel comparisons against the ground-truth raw data using metrics that will be discussed in the next section.
+\paragraph{Global Reconstruction.} This reconstruction was done to assess the compression quality. A query grid covering all coordinates of the region of interest ($1024 \times 1024$) was passed to the network, generating a $1024 \times 1024 \times 150$ data cube at the original pixel positions. This reconstruction is necessary to perform pixel-to-pixel comparisons against the preprocessed region of the original cube using the metrics discussed in the next section.
 
-\paragraph{Direct Patch Synthesis.} This reconstruction will be done for the use of downstream classification. To address the ``Curse of Dimensionality'' during the application phase, the study utilizes the INR's ability to create an arbitrary representation space. Instead of holding the massive uncompressed file in memory, specific coordinate grids corresponding only to the nine required $32 \times 32$ sub-regions are generated. The network performs a forward pass to predict spectral values only for these locations. This reconstruction will further assess whether INR-based compression maintains the spatial-spectral relationships required for classification while bypassing the memory bottlenecks associated with processing full gigabyte-scale hypercubes.
+\paragraph{Direct Patch Synthesis.} This reconstruction was done for downstream classification. Instead of decoding the whole region, coordinate grids corresponding only to the nine $32 \times 32$ patches were generated, and the network performed a forward pass to predict spectral values only for these locations. The decoded patches keep all 150 bands, so this reduces the data that must be stored and decoded, not the number of spectral dimensions given to the classifier. The directly decoded patches were compared with the same pixels of the global reconstruction to check that both give the same values. These patches were used to assess whether INR-based compression maintains the spatial-spectral information required for classification.
 
 \figureslot{fig:inr-compression-framework}{fig05-inr-compression-framework}{INR-Compression framework diagram.}
 
