@@ -23,17 +23,19 @@ The HSI dataset used in this study is the Papaya Fruit Maturity dataset, develop
 
 \section{Implementation Phase}
 
-The main contribution of this study is the development of an INR-based compression pipeline. This phase concerns itself with the direct transformation of raw HSI data into a compact neural representation and its subsequent reconstruction. \cref{fig:implementation-flowchart} describes the flow, in which it outlines how the study will implement the INR-based compression using SIREN.
+The main contribution of this study is the development of an INR-based compression pipeline and its evaluation for classification. This phase concerns itself with the transformation of HSI data into a compact neural representation and its subsequent reconstruction. \cref{fig:implementation-flowchart} outlines how the study implemented the INR-based compression using SIREN.
 
 \subsection{Loading and preparing HSI cubes}
 
-The initial step involves loading the raw hyperspectral data cubes into the experimental environment. Using the open-source Python module Spectral Python (SPy), SPy is utilized to read the .hdr and binary files associated with the ENVI format used in the dataset, ensuring accurate extraction of the 3D spectral cubes. Once the data is loaded, the data undergoes preprocessing to facilitate the training of the coordinate-based neural networks. This will employ the same principles done by \citet{rezasoltani2023}.
+The initial step involved loading the raw hyperspectral data cubes into the experimental environment. The open-source Python module Spectral Python (SPy) was used to read the .hdr and binary files associated with the ENVI format used in the dataset, ensuring accurate extraction of the 3D spectral cubes. Once the data was loaded, it underwent preprocessing to facilitate the training of the coordinate-based neural networks. The mapping from a pixel position to its full spectrum follows \citet{rezasoltani2023}.
 
-\paragraph{Grid Generation.} A 2D coordinate grid $U$ is generated, where $U = \{(x,y) \mid 1 \le x \le W, 1 \le y \le H\}$. These integer pixel locations are then normalized to the domain $[-1, 1] \times [-1, 1]$ to ensure stable gradient propagation within the SIREN network.
+\paragraph{Region of interest and patches.} A fixed region of $1024 \times 1024$ pixels was cut from every cube, starting at column 470 and row 32 of the $2048 \times 1088$ image. Nine patches of $32 \times 32$ pixels were defined inside this region as a three by three grid, with 256 pixels between the corners of neighboring patches. The size of the region and the layout of the patches are based on \citet{garillos2021}. The positions are the same for every cube and every compression method, so all methods are compared on the same locations.
 
-\paragraph{Tensor Flattening.} The 3D hypercube $I \in \mathbb{R}^{W \times H \times C}$ (where $C=150$) is reshaped into a set of training pairs. Each pair consists of a 2D spatial coordinate $(x, y)$ as the input and the corresponding $C$-dimensional spectral signature vector $\mathbf{s} \in \mathbb{R}^{150}$ as the ground truth target.
+\paragraph{Grid Generation.} A 2D coordinate grid $U$ was generated for the region of interest, where $U = \{(x,y) \mid 1 \le x \le W, 1 \le y \le H\}$ and $W = H = 1024$. These integer pixel locations were then normalized to the domain $[-1, 1] \times [-1, 1]$ to ensure stable gradient propagation within the SIREN network.
 
-\paragraph{Spectral Normalization.} The spectral reflectance values in the target vectors are normalized to the range $[0, 1]$. This aligns the data distribution with the output range of the neural network, facilitating faster convergence during the encoding optimization.
+\paragraph{Tensor Flattening.} The region of each cube, $\mathbf{I} \in \mathbb{R}^{W \times H \times C}$ with $C=150$, was reshaped into a set of training pairs. Each pair consists of a 2D spatial coordinate $(x, y)$ as the input and the corresponding $C$-dimensional spectral signature vector $\mathbf{s} \in \mathbb{R}^{150}$ as the ground truth target. Only valid pixels, as defined below, were used.
+
+\paragraph{Invalid pixels and value range.} A pixel was treated as invalid if any of its 150 bands held a missing or extremely large value. Invalid pixels were set to zero and left out of the SIREN training, the PCA fit, and the fidelity scores. None of the nine patches of any cube contained an invalid pixel. The reflectance values were clipped to the range $[0, 1]$, with no rescaling per cube or per band. For the SIREN only, the clipped values were scaled to $[-1, 1]$ as training targets, and the decoded values were scaled back and clipped to $[0, 1]$.
 
 \subsection{Constructing the SIREN MLP}
 
