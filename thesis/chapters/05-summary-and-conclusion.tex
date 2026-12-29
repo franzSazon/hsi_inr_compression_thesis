@@ -34,10 +34,10 @@ These conclusions are limited to the conditions of the study, which used one dat
 Based on the findings and limits of this study, the following are recommended for future studies:
 
 \begin{enumerate}[label=\arabic*.]
-\item Test several SIREN sizes in classification, including the smaller network of 0.002 bpppb, to find how much more the data can be compressed before the classification scores fall.
-\item Repeat the classification over several splits made by fruit. All ten seeds in this study shared one split with 17 test fruits, so the results describe the variation between training runs and not the variation between fruits.
-\item Test the framework on other hyperspectral datasets and with other classifiers, which would show whether the findings hold beyond papaya maturity and AlexNet.
-\item Train a classifier on both original and SIREN patches and repeat the cross test, which would show whether one classifier can work on both kinds of data.
-\item Train the same classifier on original patches that were smoothed or given controlled amounts of noise, which would test whether the reconstruction error of SIREN acts in a similar way or whether the lost detail was simply not needed to tell the maturity stages apart.
-\item Shorten the encoding time, which was the main cost of using SIREN. One option is to start from meta-learned weights, which shortened the training of INRs on ordinary images \citep{strumpler2022} but would need to be tested on hyperspectral cubes.
+\item Test several SIREN sizes in classification, including the smaller network of 0.002 bpppb. This helps determine how much more the data can be compressed before the classification scores fall.
+\item Repeat the classification over several splits made by fruit. This ensures that the results also reflect the variation between fruits, since all ten seeds in this study shared one split with 17 test fruits.
+\item Test the framework on other hyperspectral datasets and with other classifiers. This helps confirm whether the findings also apply beyond papaya maturity and AlexNet.
+\item Train a classifier on both original and SIREN patches and repeat the cross test. This helps determine whether one classifier can work on both kinds of data.
+\item Train the same classifier on original patches that were smoothed or given controlled amounts of noise. This helps identify whether the reconstruction error of SIREN acts in a similar way, or whether the lost detail was simply not needed to tell the maturity stages apart.
+\item Shorten the encoding time, which was the main cost of using SIREN. One option is to start from meta-learned weights, since these shortened the training of INRs on ordinary images \citep{strumpler2022}, but this still needs to be tested on hyperspectral cubes.
 \end{enumerate}

@@ -63,16 +63,17 @@
 %      Level 1 \chapter: centered, uppercase.   Level 2 \section: Title Case.
 %      Level 3 \subsection: first letter only.  Level 4 \paragraph: runs into the text.
 %      Levels 2 and 3 are single-spaced, wrap 3.5in before the right margin,
-%      and have 20pt after them.
+%      and have 20pt after them. This is set as 6.3pt, because double spacing
+%      already adds about 13.7pt above the next line.
 \usepackage{titlesec}
 \setcounter{secnumdepth}{-1}
 \setcounter{tocdepth}{2}
 \titleformat{\chapter}[block]{\normalfont\bfseries\filcenter\setstretch{1.9034}}{}{0pt}{}
 \titlespacing*{\chapter}{0pt}{-27.6pt}{10pt}
 \titleformat{\section}[block]{\normalfont\bfseries\setstretch{1}\raggedright}{}{0pt}{}
-\titlespacing*{\section}{0pt}{13.1pt}{20pt}[3.5in]
+\titlespacing*{\section}{0pt}{13.1pt}{6.3pt}[3.5in]
 \titleformat{\subsection}[block]{\normalfont\bfseries\setstretch{1}\raggedright}{}{0pt}{}
-\titlespacing*{\subsection}{0pt}{13.1pt}{20pt}[3.5in]
+\titlespacing*{\subsection}{0pt}{13.1pt}{6.3pt}[3.5in]
 \titleformat{\paragraph}[runin]{\normalfont\bfseries}{}{0pt}{}
 \titlespacing*{\paragraph}{\parindent}{0pt}{0.6em}
 
