@@ -94,7 +94,7 @@ The decoding phase uses the ability of the INR framework to be queried at select
 
 \figureslot{fig:inr-compression-framework}{figure5_inr_compression_framework}{INR-Compression framework diagram.}
 
-\section{Fidelity evaluation}
+\section{Fidelity Evaluation}
 
 To assess the quality of the compression, the reconstructed hyperspectral data was evaluated against the preprocessed original data using three quantitative metrics. These metrics were selected to measure fidelity across three distinct dimensions: pixel-wise intensity accuracy, spatial structural integrity, and spectral shape preservation. Each metric was computed per cube on the valid pixels only, once for the whole region of interest and once for the nine patches, and then averaged over the 512 cubes. The SIREN, PCA, and JPEG reconstructions were scored in the same way.
 
@@ -149,13 +149,13 @@ $\mathbf{t} \cdot \mathbf{r}$: the dot product of the vectors; and
 $\|\cdot\|_2$: denotes the Euclidean norm.
 \end{quote}
 
-\section{Patch Extraction, Dimension Reduction, and Compression}
+\section{Patch Extraction, Dimensionality Reduction, and Compression}
 
 Following the implementation of the compression pipeline, the study prepared four datasets for a comparative analysis: the original patches (Raw), the INR reconstructions (SIREN), the PCA scores (PCA), and the JPEG reconstructions (JPEG). The Raw dataset serves as the uncompressed reference, and the SIREN dataset represents the proposed method. PCA and JPEG were chosen because each represents an established approach to one of the two main problems of HSI data described in the review of literature. PCA represents dimensionality reduction, which addresses the high number of spectral bands, while JPEG represents traditional compression, which addresses the large storage size. All four datasets were made from the same preprocessed regions and use the same nine patch locations per cube. The Raw, SIREN, and JPEG patches have a size of $32 \times 32 \times 150$, while the PCA patches have a size of $32 \times 32 \times k$, where $k$ is the number of components kept.
 
 \paragraph{Patch-based sampling (original).} This dataset serves as the uncompressed reference for classification performance. Since processing the full $2048 \times 1088 \times 150$ hypercubes is computationally expensive, spatial data reduction was applied via patching. From the preprocessed region of each cube, the nine non-overlapping sub-regions of size $32 \times 32 \times 150$ were extracted and stored as 32-bit values. These patches keep all 150 bands and were not compressed.
 
-\paragraph{PCA reduction (baseline).} To represent traditional linear dimension reduction, Principal Component Analysis (PCA) was applied as the baseline comparison. One PCA was fitted on the spectra of all valid pixels in the regions of the 356 training cubes. The spectra were mean-centered, with no other scaling. The smallest number of components $k$ that explains 99\% of the spectral variance was kept. The validation and test cubes were projected with the same components and did not enter the fit. The classifier received the $k$ component scores of each pixel in the nine patches. For the fidelity metrics, the 150 bands were reconstructed from these scores and clipped to $[0, 1]$. The loadings of the components were also examined by wavelength to identify which bands they draw on.
+\paragraph{PCA reduction (baseline).} To represent traditional linear dimensionality reduction, Principal Component Analysis (PCA) was applied as the baseline comparison. One PCA was fitted on the spectra of all valid pixels in the regions of the 356 training cubes. The spectra were mean-centered, with no other scaling. The smallest number of components $k$ that explains 99\% of the spectral variance was kept. The validation and test cubes were projected with the same components and did not enter the fit. The classifier received the $k$ component scores of each pixel in the nine patches. For the fidelity metrics, the 150 bands were reconstructed from these scores and clipped to $[0, 1]$. The loadings of the components were also examined by wavelength to identify which bands they draw on.
 
 \paragraph{JPEG compression (traditional compression).} To represent traditional compression, each band of the region was converted to 8-bit values and stored as a separate grayscale JPEG image \citep{wallace1992}, which gives 150 images per cube. All bands were then decoded, and the nine patches were cut from the decoded region. One quality setting was used for all cubes. By a rule fixed before the qualities were compared, qualities from 1 to 95 were tested on the 24 cubes of the architecture search, and the one with a mean PSNR closest to the SIREN mean over the 512 cubes was selected. The two methods were therefore matched on PSNR and not on stored size. A dataset at the lowest quality was also built, but it was dropped before any classification run with JPEG data.
 
