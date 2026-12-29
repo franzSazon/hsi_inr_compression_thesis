@@ -5,15 +5,15 @@ This chapter presents and discusses the results of the study in the order of its
 
 \section{SIREN Architecture Search}
 
-\cref{tab:siren-search} shows the results of the architecture search on the 24 search cubes. Network sizes are given at 32-bit precision, and a dash marks a combination that was not tested. In the first stage, the size and depth of the network had little effect on the reconstruction. The mean PSNR of the 16 combinations ranged from 29.62 to 29.93 dB, although the largest networks had about ten times the parameters of the smallest. This shows that deeper networks are not always better, since adding more layers can make a network harder to optimize \citep{he2016}. The best depth also differed between images in the study of \citet{rezasoltani2023}, and it was never the deepest one tested. From 0.01 bpppb upward, the networks with 12 layers had the lowest PSNR at every size.
+\cref{tab:siren-search} shows the results of the architecture search on the 24 search cubes. Network sizes are given at 32-bit precision, and a dash marks a combination that was not tested. In the first stage, the size and depth of the network had little effect on the reconstruction. The mean PSNR of the 16 combinations ranged from 29.62 to 29.93 dB, although the largest networks had about ten times the parameters of the smallest. This is a difference of only 0.31 dB, so most of these networks gave similar reconstructions. This shows that deeper networks are not always better, since adding more layers can make a network harder to optimize \citep{he2016}. The best depth also differed between images in the study of \citet{rezasoltani2023}, and it was never the deepest one tested. From 0.01 bpppb upward, the networks with 12 layers had the lowest PSNR at every size.
 
 \input{tables/siren-search}
 
-The learning rate and the frequency scaling factor had a larger effect. At 0.005 bpppb and a depth of 8, the mean PSNR ranged from 28.24 to 29.84 dB. The highest learning rate gave the lowest PSNR at every value of $\omega_0$, and the weakest result came from combining it with the highest $\omega_0$. This agrees with \citet{essakine2025}, who note that the frequency scaling parameter must be chosen for each task. A learning rate of 0.0001 with $\omega_0$ of 20 gave the highest PSNR, although $\omega_0$ of 30 was almost equal to it.
+The learning rate and the frequency scaling factor had a larger effect. The frequency scaling factor controls how quickly the sine activations vary, which affects how much fine detail the network can represent. At 0.005 bpppb and a depth of 8, the mean PSNR ranged from 28.24 to 29.84 dB. The highest learning rate gave the lowest PSNR at every value of $\omega_0$, and the weakest result came from combining it with the highest $\omega_0$. This agrees with \citet{essakine2025}, who note that the frequency scaling parameter must be chosen for each task. A learning rate of 0.0001 with $\omega_0$ of 20 gave the highest PSNR, although $\omega_0$ of 30 was almost equal to it. Within the ranges tested, the training settings therefore mattered more than the size of the network.
 
 The network size was chosen by weighing the reconstruction quality against the stored size. The best mean PSNR in the search was 29.93 dB at 0.02 bpppb, while the chosen learning rate and $\omega_0$ gave 29.84 dB at 0.005 bpppb with about a quarter of the parameters. A larger network would therefore add storage with little gain in quality. Smaller networks of 0.002 and 0.001 bpppb were also tested, and their mean PSNR fell to 29.57 and 29.18 dB. The 0.005 bpppb network had a higher PSNR than the 0.002 bpppb network on all 24 cubes, by 0.27 dB on average, with about the same training time of 69 seconds per cube. It was therefore selected, although its stored size is about 2.5 times larger. The two sizes were compared on reconstruction only, so their effect on classification is not known.
 
-\cref{tab:siren-configuration} lists the final configuration. The network has 24,484 parameters, which take 48,968 bytes per cube after conversion to FP16. Compared with the region of interest stored as 32-bit values, this is a compression ratio of 12,848. The ratio is the same for every cube, because all cubes were encoded with the same network size.
+\cref{tab:siren-configuration} lists the final configuration. The network has 24,484 parameters, which take 48,968 bytes per cube after conversion to FP16. Compared with the region of interest stored as 32-bit values, this is a compression ratio of 12,848. A region of about 629 MB is therefore stored in about 49 KB of network weights. The ratio is the same for every cube, because all cubes were encoded with the same network size.
 
 \input{tables/siren-configuration}
 
@@ -21,17 +21,17 @@ The network size was chosen by weighing the reconstruction quality against the s
 
 \subsection{SIREN reconstruction}
 
-All 512 cubes were encoded with the final configuration. Training for 60,000 steps raised the mean PSNR of two of the search cubes by only 0.03 dB, which was below the 0.1 dB set beforehand, so 30,000 steps were used. On the region of interest, the reconstructions had a mean PSNR of 30.01 dB, a mean SSIM of 0.670, and a mean SAM of 0.088 rad. On the nine patches, the PSNR was higher at 31.98 dB and the SAM was lower at 0.053 rad, while the SSIM was about the same at 0.656.
+All 512 cubes were encoded with the final configuration. Training for 60,000 steps raised the mean PSNR of two of the search cubes by only 0.03 dB, which was below the 0.1 dB set beforehand, so 30,000 steps were used. On the region of interest, the reconstructions had a mean PSNR of 30.01 dB, a mean SSIM of 0.670, and a mean SAM of 0.088 rad. A SAM of 0.088 rad is an angle of about 5 degrees, so the shape of the spectra was kept fairly close to the original, while the SSIM points to a larger loss of local detail within the bands. On the nine patches, the PSNR was higher at 31.98 dB and the SAM was lower at 0.053 rad, while the SSIM was about the same at 0.656. The higher PSNR of the patches may be because they lie away from the edge of the ring, where the error was larger.
 
 \cref{fig:siren-reconstruction} shows three cubes, with PSNR values of 26.2, 30.3, and 31.4 dB. The colors come from three bands and are not the true colors of the fruit. The white squares mark the nine patches, and the gray areas are invalid pixels. The error map shows the root mean square error over the 150 bands at each pixel. SIREN preserved the overall shape, color, and larger spots of the fruit in all three cubes, but the fine surface texture became smoother. The error was larger around the dark spots and near the edge of the ring. This agrees with \citet{essakine2025}, who report that SIREN can still miss some high-frequency detail.
 
 \figureslot{fig:siren-reconstruction}{figure7_siren_reconstruction}{Raw and SIREN-decoded regions of the cubes with the lowest, median, and highest PSNR.}
 
-The conversion from FP32 to FP16 halved the stored size and lowered the mean PSNR by only 0.001 dB. The largest change in any cube was 0.012 dB. The directly decoded patches were also identical to the same pixels of the global reconstruction in all 512 cubes. The patches can therefore be obtained without decoding the whole region and with no added error.
+The conversion from FP32 to FP16 halved the stored size and lowered the mean PSNR by only 0.001 dB. The largest change in any cube was 0.012 dB. Storing the weights at 16-bit precision therefore came at almost no loss in quality. The directly decoded patches were also identical to the same pixels of the global reconstruction in all 512 cubes. The patches can therefore be obtained without decoding the whole region and with no added error.
 
 \subsection{PCA components}
 
-The PCA needed 29 components to explain at least 99\% of the spectral variance, reaching 99.04\%, as shown in \cref{fig:pca-components}. The first three components already explain 95.6\%, so the other 26 add only about 3.4 percentage points.
+The PCA needed 29 components to explain at least 99\% of the spectral variance, reaching 99.04\%, as shown in \cref{fig:pca-components}. The first three components already explain 95.6\%, so the other 26 add only about 3.4 percentage points. This shows how strongly the bands are related to each other, since far fewer than 150 components can describe most of their variation.
 
 \figureslot{fig:pca-components}{figure8_pca_components}{(a) Cumulative variance and (b) loadings of the first three principal components.}
 
@@ -39,7 +39,7 @@ The loadings show which wavelengths each component draws on, where a value far f
 
 \subsection{JPEG quality}
 
-\cref{fig:jpeg-quality} shows the PSNR and stored size of JPEG at the qualities tested on the 24 search cubes. The dashed line is the SIREN mean over the 512 cubes. Quality 17 was selected because its mean PSNR of 29.96 dB was the closest to the SIREN mean of 30.01 dB. Over all 512 cubes, the mean PSNR at this quality was 30.00 dB.
+\cref{fig:jpeg-quality} shows the PSNR and stored size of JPEG at the qualities tested on the 24 search cubes. The dashed line is the SIREN mean over the 512 cubes. Both the PSNR and the stored size rise with the quality, which is the usual trade-off in lossy compression. Quality 17 was selected because its mean PSNR of 29.96 dB was the closest to the SIREN mean of 30.01 dB. Over all 512 cubes, the mean PSNR at this quality was 30.00 dB.
 
 \figureslot{fig:jpeg-quality}{figure9_jpeg_quality}{(a) PSNR and (b) stored size of JPEG by quality on the 24 search cubes.}
 
@@ -49,7 +49,7 @@ This match has limits. It holds for the mean and not for each cube, where the di
 
 \subsection{Comparison of the methods}
 
-\cref{tab:fidelity} compares the fidelity of the three methods. PCA had the highest PSNR and SSIM and the lowest SAM, and on the region of interest this was true for every one of the 512 cubes. SIREN and JPEG had nearly the same PSNR because of how the JPEG quality was chosen. Their SAM values were also about the same, while the SSIM of JPEG was higher by 0.015 on the region and 0.018 on the patches.
+\cref{tab:fidelity} compares the fidelity of the three methods. PCA had the highest PSNR and SSIM and the lowest SAM, and on the region of interest this was true for every one of the 512 cubes. SIREN and JPEG had nearly the same PSNR because of how the JPEG quality was chosen. Their SAM values were also about the same, while the SSIM of JPEG was higher by 0.015 on the region and 0.018 on the patches. This suggests that JPEG kept slightly more of the local structure than SIREN at the same average error.
 
 \input{tables/fidelity}
 
@@ -67,15 +67,15 @@ These scores must be read together with the stored size. The PCA scores of one c
 
 \input{tables/training-setups}
 
-Standardization alone had the highest mean score, at 0.710, and was selected. It raised the score by 0.07 over the network without standardization, while adding batch normalization lowered it to 0.680. Its lead over learning rate decay and data augmentation was only about 0.01, which is within the variation between seeds. These three setups cannot be clearly separated, so the selection does not show that standardization alone is the best setup.
+Standardization alone had the highest mean score, at 0.710, and was selected. It raised the score by 0.07 over the network without standardization, while adding batch normalization lowered it to 0.680. Standardization puts all bands on a similar scale, which may help the network learn from them more evenly. Its lead over learning rate decay and data augmentation was only about 0.01, which is within the variation between seeds. These three setups cannot be clearly separated, so the selection does not show that standardization alone is the best setup.
 
 \subsection{Classification performance}
 
-\cref{tab:classification-scores} shows the test scores of the four datasets. SIREN and Raw had almost the same scores on every metric, with macro F1-scores per cube of 0.724 and 0.722. JPEG was slightly lower at 0.709. PCA had the highest mean on every metric, with a macro F1-score per cube of 0.765. For all four datasets, the scores per cube were higher than the scores per patch, which shows that averaging the nine patches of a cube helped the prediction. The top-2 accuracy per cube was at least 0.96 for every dataset, so when a prediction was wrong, the true stage was usually the second choice.
+\cref{tab:classification-scores} shows the test scores of the four datasets. SIREN and Raw had almost the same scores on every metric, with macro F1-scores per cube of 0.724 and 0.722. This is an important result for SIREN, because its patches were decoded from only 0.049 MB of weights per cube. JPEG was slightly lower at 0.709. PCA had the highest mean on every metric, with a macro F1-score per cube of 0.765. For all four datasets, the scores per cube were higher than the scores per patch, which shows that averaging the nine patches of a cube helped the prediction. The top-2 accuracy per cube was at least 0.96 for every dataset, so when a prediction was wrong, the true stage was usually the second choice.
 
 \input{tables/classification-scores}
 
-\cref{fig:macro-f1-by-seed} shows the macro F1-score per cube of all 40 runs. Each point is one run, and the bars show the mean and one standard deviation on each side. The scores changed noticeably with the random seed. The Raw runs alone ranged from 0.69 to 0.80, and the points of the four datasets overlap. A single run per dataset would therefore not be enough to compare them.
+\cref{fig:macro-f1-by-seed} shows the macro F1-score per cube of all 40 runs. Each point is one run, and the bars show the mean and one standard deviation on each side. The scores changed noticeably with the random seed. The Raw runs alone ranged from 0.69 to 0.80, and the points of the four datasets overlap. A single run per dataset would therefore not be enough to compare them. For this reason, the datasets are compared using all ten seeds.
 
 \figureslot{fig:macro-f1-by-seed}{figure11_macro_f1_by_seed}{Macro F1-score of the four datasets over the ten seeds.}
 
@@ -89,7 +89,7 @@ The higher mean of PCA may be related to its smaller input. The PCA dataset has 
 
 \input{tables/stage-f1}
 
-\cref{fig:confusion-matrices} shows the confusion matrices, where each number is the percentage of the cubes of a true stage. Between 89\% and 93\% of the errors in each dataset were between neighboring stages. The most common ones were between MS1 and MS2, between MS3 and the stages beside it, and MS5 predicted as MS6, which happened for 21\% to 32\% of the MS5 cubes. This is expected, since ripening is a gradual process. \citet{garillos2021} also note that neighboring stages differ only slightly, and that human sorters may place a fruit one stage higher or lower.
+\cref{fig:confusion-matrices} shows the confusion matrices, where each number is the percentage of the cubes of a true stage. Between 89\% and 93\% of the errors in each dataset were between neighboring stages. The most common ones were between MS1 and MS2, between MS3 and the stages beside it, and MS5 predicted as MS6, which happened for 21\% to 32\% of the MS5 cubes. This is expected, since ripening is a gradual process. \citet{garillos2021} also note that neighboring stages differ only slightly, and that human sorters may place a fruit one stage higher or lower. An error of one stage is also likely to be less serious in practice than an error between distant stages.
 
 \figureslot{fig:confusion-matrices}{figure12_confusion_matrices}{Confusion matrices of the four datasets, summed over the ten seeds.}
 
@@ -97,7 +97,7 @@ The pattern of errors was similar in all four datasets, so compression did not a
 
 \subsection{Statistical comparison}
 
-The Friedman test found a significant difference among the four datasets, with a chi-square of 9.72, 3 degrees of freedom, and a p-value of 0.021. \cref{tab:statistical-test} shows this result and the pairwise comparisons, where the mean difference is the first dataset minus the second. After the Holm correction, only PCA and JPEG differed significantly, with a p-value of 0.023. PCA scored higher than Raw in nine of the ten seeds, but this difference was not significant after the correction, with a p-value of 0.068.
+The Friedman test found a significant difference among the four datasets, with a chi-square of 9.72, 3 degrees of freedom, and a p-value of 0.021. This test only shows that at least one dataset differed from the others, so the pairwise tests were needed to find which ones. \cref{tab:statistical-test} shows this result and the pairwise comparisons, where the mean difference is the first dataset minus the second. After the Holm correction, only PCA and JPEG differed significantly, with a p-value of 0.023. PCA scored higher than Raw in nine of the ten seeds, but this difference was not significant after the correction, with a p-value of 0.068.
 
 \input{tables/statistical-test}
 
@@ -109,7 +109,7 @@ No significant difference was found between SIREN and any of the other datasets.
 
 In the main experiment, each dataset has its own classifier, which can adapt to the changes made by a compression method. A score close to Raw therefore shows that the patches still hold enough information to classify maturity. It does not show that a classifier would treat them the same way as the original patches. The cross test was done to check this second point. It also reflects a practical case, where a classifier was already trained on original data and later receives data that was compressed to save storage. If the decoded patches could directly replace the original ones, that classifier could be used without training it again.
 
-\cref{tab:cross-test,fig:cross-test} show the results of the cross test. When the classifiers trained on Raw were applied with no further training, the macro F1-score fell to 0.497 on SIREN, 0.582 on JPEG, and 0.689 on PCA, compared with 0.722 on the original patches. The score was lower than on Raw in all ten seeds for SIREN and JPEG, and in nine for PCA. For PCA, the Raw classifiers received the 150 reconstructed bands, while its own classifier received the 29 scores. No significance test was planned for the cross test, so these differences are only described.
+\cref{tab:cross-test,fig:cross-test} show the results of the cross test. When the classifiers trained on Raw were applied with no further training, the macro F1-score fell to 0.497 on SIREN, 0.582 on JPEG, and 0.689 on PCA, compared with 0.722 on the original patches. SIREN therefore had the largest drop, at 0.225, followed by JPEG at 0.140 and PCA at 0.033. The score was lower than on Raw in all ten seeds for SIREN and JPEG, and in nine for PCA. For PCA, the Raw classifiers received the 150 reconstructed bands, while its own classifier received the 29 scores. No significance test was planned for the cross test, so these differences are only described.
 
 \input{tables/cross-test}
 
@@ -118,3 +118,15 @@ In the main experiment, each dataset has its own classifier, which can adapt to 
 This result differs from the main experiment. SIREN patches can be used to train a classifier that scores close to Raw, but they cannot directly replace the original patches for a classifier that was already trained on them. The classifier should therefore be trained on data that went through the same compression as the data it will be used on.
 
 The reason for the drop of SIREN was not tested, but \cref{fig:patch-comparison} suggests a possible explanation. SIREN smooths the variation between neighboring pixels. A classifier trained on Raw may rely partly on this variation, so the SIREN patches look different from what it learned. A classifier trained on SIREN patches learns from the smoothed input and can adapt to it. The PCA patches, which are the closest to the original ones, had the smallest drop. SIREN and JPEG had nearly the same PSNR but different drops, so PSNR alone does not show how well a reconstruction can replace the original data.
+
+\section{Computational Efficiency}
+
+\cref{tab:efficiency} shows the stored size and the computing cost of each dataset. The stored size matters because a single raw HSI file is already about 1.3 GB, so storage quickly becomes a problem as a dataset grows. SIREN had the smallest stored size at 0.049 MB per cube, compared with 2.66 MB for JPEG, 121.6 MB for PCA, and 629.1 MB for the uncompressed region of interest. For all 512 cubes, this is about 25 MB for SIREN and about 322 GB for the uncompressed regions. The whole dataset encoded with SIREN is therefore smaller than the uncompressed region of a single cube. The compression ratio of JPEG varied between cubes, because its file size depends on the content of the image, while the ratios of SIREN and PCA were the same for every cube. This makes the storage needed by SIREN easy to know in advance, since it depends only on the size of the network.
+
+\input{tables/efficiency}
+
+SIREN had the slowest encoding. It took 80.60 seconds per cube, compared with 0.84 seconds for JPEG and 0.019 seconds for PCA. For all 512 cubes, this adds up to about 11.5 hours for SIREN and about 7 minutes for JPEG. The PCA also needed one fit on the training cubes, which took 24.1 minutes and was done only once. The original patches have no encoding step, but reading a cube, preprocessing it, and extracting the patches took 2.43 seconds. The slow encoding of SIREN agrees with \citet{dupont2021}, who point out that a separate network must be optimized for each image. PCA and JPEG apply the same fixed operations to every cube, while SIREN starts its training again for each one. This is the main cost of using SIREN, although it is paid only once per cube.
+
+Decoding was much faster than encoding for SIREN, because it only needs a forward pass through the network and no training. The whole region took 0.063 seconds, which is slower than the 0.028 seconds of PCA but faster than the 0.97 seconds of JPEG. SIREN was also the only method that decoded the patches directly. This took 0.0009 seconds for the nine patches, about 70 times faster than decoding the whole region. The nine patches cover less than 1\% of the pixels in the region, and SIREN can compute only those pixels because it takes their coordinates as input. This is useful for patch-based classification, where most of the region is not needed. These times depend partly on the hardware, since SIREN and PCA ran on the GPU while JPEG ran on one processor core.
+
+The cost of training the classifier was about the same for Raw, SIREN, and JPEG, at about 44 seconds and 3.00 GB of GPU memory. This is expected, since the patches of these three datasets have the same shape and the same network was used. PCA needed 39.3 seconds and 0.66 GB, because its input has 29 channels in place of 150. The saving was therefore larger in memory, at about 78\%, than in training time, at about 11\%. SIREN therefore reduces the data that must be stored, but not the cost of training the classifier, since the decoded patches keep all 150 bands.
