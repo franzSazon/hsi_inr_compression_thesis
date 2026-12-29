@@ -16,3 +16,105 @@ The network size was chosen by weighing the reconstruction quality against the s
 \cref{tab:siren-configuration} lists the final configuration. The network has 24,484 parameters, which take 48,968 bytes per cube after conversion to FP16. Compared with the region of interest stored as 32-bit values, this is a compression ratio of 12,848. The ratio is the same for every cube, because all cubes were encoded with the same network size.
 
 \input{tables/siren-configuration}
+
+\section{Fidelity Evaluation}
+
+\subsection{SIREN reconstruction}
+
+All 512 cubes were encoded with the final configuration. Training for 60,000 steps raised the mean PSNR of two of the search cubes by only 0.03 dB, which was below the 0.1 dB set beforehand, so 30,000 steps were used. On the region of interest, the reconstructions had a mean PSNR of 30.01 dB, a mean SSIM of 0.670, and a mean SAM of 0.088 rad. On the nine patches, the PSNR was higher at 31.98 dB and the SAM was lower at 0.053 rad, while the SSIM was about the same at 0.656.
+
+\cref{fig:siren-reconstruction} shows three cubes, with PSNR values of 26.2, 30.3, and 31.4 dB. The colors come from three bands and are not the true colors of the fruit. The white squares mark the nine patches, and the gray areas are invalid pixels. The error map shows the root mean square error over the 150 bands at each pixel. SIREN preserved the overall shape, color, and larger spots of the fruit in all three cubes, but the fine surface texture became smoother. The error was larger around the dark spots and near the edge of the ring. This agrees with \citet{essakine2025}, who report that SIREN can still miss some high-frequency detail.
+
+\figureslot{fig:siren-reconstruction}{figure7_siren_reconstruction}{Raw and SIREN-decoded regions of the cubes with the lowest, median, and highest PSNR.}
+
+The conversion from FP32 to FP16 halved the stored size and lowered the mean PSNR by only 0.001 dB. The largest change in any cube was 0.012 dB. The directly decoded patches were also identical to the same pixels of the global reconstruction in all 512 cubes. The patches can therefore be obtained without decoding the whole region and with no added error.
+
+\subsection{PCA components}
+
+The PCA needed 29 components to explain at least 99\% of the spectral variance, reaching 99.04\%, as shown in \cref{fig:pca-components}. The first three components already explain 95.6\%, so the other 26 add only about 3.4 percentage points.
+
+\figureslot{fig:pca-components}{figure8_pca_components}{(a) Cumulative variance and (b) loadings of the first three principal components.}
+
+The loadings show which wavelengths each component draws on, where a value far from zero, positive or negative, means a stronger contribution. The first component explains 75.2\% of the variance. Its loadings are positive at all wavelengths and largest in the near-infrared, with a peak near 816 nm. The second component explains 18.1\% and contrasts red wavelengths, with a peak near 649 nm, with the near-infrared. The third component explains 2.3\% and contrasts green wavelengths near 557 nm with red wavelengths near 672 nm. The retained variance therefore comes mostly from the near-infrared and the red bands. These loadings show where the spectra vary the most and not which wavelengths separate the maturity stages, because PCA does not use the labels.
+
+\subsection{JPEG quality}
+
+\cref{fig:jpeg-quality} shows the PSNR and stored size of JPEG at the qualities tested on the 24 search cubes. The dashed line is the SIREN mean over the 512 cubes. Quality 17 was selected because its mean PSNR of 29.96 dB was the closest to the SIREN mean of 30.01 dB. Over all 512 cubes, the mean PSNR at this quality was 30.00 dB.
+
+\figureslot{fig:jpeg-quality}{figure9_jpeg_quality}{(a) PSNR and (b) stored size of JPEG by quality on the 24 search cubes.}
+
+JPEG was matched to SIREN on PSNR because the two could not be matched on stored size. Even at the lowest quality, a JPEG cube took 0.89 MB on average, about 18 times the size of the SIREN weights, and its mean PSNR fell to 25.64 dB. A comparison at that quality would have given JPEG both a larger file and a much higher error. With the PSNR held about the same, the two methods can be compared on how much storage each one needs to reach it. It also makes the classification results easier to interpret. Both datasets have about the same average pixel error, so a difference in their scores would more likely come from the kind of error each method makes than from its amount. PSNR was used for the matching because it measures the pixel error directly and is also the metric reported by \citet{rezasoltani2023}.
+
+This match has limits. It holds for the mean and not for each cube, where the difference between the two methods reached about 1 dB. The bands were coded separately, so the correlation between bands was not used. The invalid pixels were coded as zeros, which may have affected the JPEG size and quality near the edge of the ring.
+
+\subsection{Comparison of the methods}
+
+\cref{tab:fidelity} compares the fidelity of the three methods. PCA had the highest PSNR and SSIM and the lowest SAM, and on the region of interest this was true for every one of the 512 cubes. SIREN and JPEG had nearly the same PSNR because of how the JPEG quality was chosen. Their SAM values were also about the same, while the SSIM of JPEG was higher by 0.015 on the region and 0.018 on the patches.
+
+\input{tables/fidelity}
+
+These scores must be read together with the stored size. The PCA scores of one cube take about 2,484 times the storage of the SIREN weights, and the JPEG files take about 54 times. The higher fidelity of PCA therefore does not show that it is the better method at equal storage. What the comparison shows is that SIREN reached about the same PSNR as JPEG with a much smaller stored size.
+
+\cref{fig:patch-comparison} shows how the methods change the patches. The cubes are the first test cube of each maturity stage by sample number, and the colors come from three bands. For PCA, the patches were reconstructed from the 29 component scores. SIREN kept the average color and the larger dark areas but removed most of the variation between neighboring pixels. PCA patches look almost the same as the original ones. JPEG patches kept some local variation but show visible blocks, because JPEG codes an image in blocks of $8 \times 8$ pixels \citep{wallace1992}. SIREN and JPEG therefore have similar PSNR values but different kinds of error. Some of the variation between neighboring pixels in the original patches may be sensor noise, so losing it does not always mean losing useful information.
+
+\figureslot{fig:patch-comparison}{figure10_patch_comparison}{Center patch of one test cube per maturity stage in the four datasets.}
+
+\section{Image Classification}
+
+\subsection{Choice of the training settings}
+
+\cref{tab:training-setups} shows the validation scores of the training setups on the Raw dataset. The setups below standardization add one or two changes to it. The score of each run is the median validation macro F1-score per cube over the last 20 epochs, so it does not depend on a single epoch. The setups without standardization and with batch normalization were run with three seeds, and the others with five.
+
+\input{tables/training-setups}
+
+Standardization alone had the highest mean score, at 0.710, and was selected. It raised the score by 0.07 over the network without standardization, while adding batch normalization lowered it to 0.680. Its lead over learning rate decay and data augmentation was only about 0.01, which is within the variation between seeds. These three setups cannot be clearly separated, so the selection does not show that standardization alone is the best setup.
+
+\subsection{Classification performance}
+
+\cref{tab:classification-scores} shows the test scores of the four datasets. SIREN and Raw had almost the same scores on every metric, with macro F1-scores per cube of 0.724 and 0.722. JPEG was slightly lower at 0.709. PCA had the highest mean on every metric, with a macro F1-score per cube of 0.765. For all four datasets, the scores per cube were higher than the scores per patch, which shows that averaging the nine patches of a cube helped the prediction. The top-2 accuracy per cube was at least 0.96 for every dataset, so when a prediction was wrong, the true stage was usually the second choice.
+
+\input{tables/classification-scores}
+
+\cref{fig:macro-f1-by-seed} shows the macro F1-score per cube of all 40 runs. Each point is one run, and the bars show the mean and one standard deviation on each side. The scores changed noticeably with the random seed. The Raw runs alone ranged from 0.69 to 0.80, and the points of the four datasets overlap. A single run per dataset would therefore not be enough to compare them.
+
+\figureslot{fig:macro-f1-by-seed}{figure11_macro_f1_by_seed}{Macro F1-score of the four datasets over the ten seeds.}
+
+The higher mean of PCA may be related to its smaller input. The PCA dataset has 29 channels in place of 150, which removes much of the redundancy between neighboring bands, and the standardization gives all components the same spread. This may make the input easier for the network to learn from, but it was not tested in this study.
+
+\citet{garillos2021} reported an F1-score of 0.88 for MD-AlexNet on the same type of data. The two results are not directly comparable. Their input also included visible-light images, their scores were computed on patches, and they used a different split and do not state whether it was made by fruit. In this study, the test fruits were never seen during training, which is a stricter test than a split that may place patches of the same fruit in both sets.
+
+\subsection{Performance by maturity stage}
+
+\cref{tab:stage-f1} shows the F1-score of each maturity stage. MS2 had the lowest mean score for Raw, SIREN, and PCA, while MS3 had the lowest for JPEG. MS6 had the highest for Raw, SIREN, and JPEG, while MS3 had the highest for PCA. Each stage has only 9 to 16 test cubes, so one cube can change these scores noticeably, and small differences between stages should be read with care.
+
+\input{tables/stage-f1}
+
+\cref{fig:confusion-matrices} shows the confusion matrices, where each number is the percentage of the cubes of a true stage. Between 89\% and 93\% of the errors in each dataset were between neighboring stages. The most common ones were between MS1 and MS2, between MS3 and the stages beside it, and MS5 predicted as MS6, which happened for 21\% to 32\% of the MS5 cubes. This is expected, since ripening is a gradual process. \citet{garillos2021} also note that neighboring stages differ only slightly, and that human sorters may place a fruit one stage higher or lower.
+
+\figureslot{fig:confusion-matrices}{figure12_confusion_matrices}{Confusion matrices of the four datasets, summed over the ten seeds.}
+
+The pattern of errors was similar in all four datasets, so compression did not appear to add a new type of error. Part of the error was also shared. Of the 78 test cubes, 24 were classified correctly in all 40 runs, while three were classified wrongly in all 40. These three cubes come from two fruits. Since the classifiers trained on Raw also failed on them, compression was not the cause. Whether these fruits are borderline between two stages is not known.
+
+\subsection{Statistical comparison}
+
+The Friedman test found a significant difference among the four datasets, with a chi-square of 9.72, 3 degrees of freedom, and a p-value of 0.021. \cref{tab:statistical-test} shows this result and the pairwise comparisons, where the mean difference is the first dataset minus the second. After the Holm correction, only PCA and JPEG differed significantly, with a p-value of 0.023. PCA scored higher than Raw in nine of the ten seeds, but this difference was not significant after the correction, with a p-value of 0.068.
+
+\input{tables/statistical-test}
+
+The difference between PCA and JPEG was the only significant one. PCA scored higher in nine of the ten seeds, by 0.056 on average. A possible explanation is how each method handles the bands. PCA uses the correlation between bands and keeps the main spectral variation in 29 components, while JPEG codes each band separately and adds block patterns to the patches, as seen in \cref{fig:patch-comparison}. \citet{du2007} also found that using PCA across the bands before coding preserved more information for anomaly detection than using a wavelet transform, and that keeping fewer components worked best. The PCA patches also had a higher PSNR, at 37.26 dB compared with 32.14 dB for JPEG. However, PCA took about 46 times more storage than JPEG, so this result shows a difference between the two datasets as prepared in this study and not at equal storage.
+
+No significant difference was found between SIREN and any of the other datasets. The mean difference between SIREN and Raw was 0.002, with a corrected p-value of 1.000. This does not prove that the two are equal, because no margin for equivalence was set before the test, and ten seeds may be too few to detect a small difference. All seeds also share one split, so the tests describe the variation between training runs and not between fruits.
+
+\subsection{Cross test}
+
+In the main experiment, each dataset has its own classifier, which can adapt to the changes made by a compression method. A score close to Raw therefore shows that the patches still hold enough information to classify maturity. It does not show that a classifier would treat them the same way as the original patches. The cross test was done to check this second point. It also reflects a practical case, where a classifier was already trained on original data and later receives data that was compressed to save storage. If the decoded patches could directly replace the original ones, that classifier could be used without training it again.
+
+\cref{tab:cross-test,fig:cross-test} show the results of the cross test. When the classifiers trained on Raw were applied with no further training, the macro F1-score fell to 0.497 on SIREN, 0.582 on JPEG, and 0.689 on PCA, compared with 0.722 on the original patches. The score was lower than on Raw in all ten seeds for SIREN and JPEG, and in nine for PCA. For PCA, the Raw classifiers received the 150 reconstructed bands, while its own classifier received the 29 scores. No significance test was planned for the cross test, so these differences are only described.
+
+\input{tables/cross-test}
+
+\figureslot{fig:cross-test}{figure13_cross_test}{Macro F1-score of the cross test.}
+
+This result differs from the main experiment. SIREN patches can be used to train a classifier that scores close to Raw, but they cannot directly replace the original patches for a classifier that was already trained on them. The classifier should therefore be trained on data that went through the same compression as the data it will be used on.
+
+The reason for the drop of SIREN was not tested, but \cref{fig:patch-comparison} suggests a possible explanation. SIREN smooths the variation between neighboring pixels. A classifier trained on Raw may rely partly on this variation, so the SIREN patches look different from what it learned. A classifier trained on SIREN patches learns from the smoothed input and can adapt to it. The PCA patches, which are the closest to the original ones, had the smallest drop. SIREN and JPEG had nearly the same PSNR but different drops, so PSNR alone does not show how well a reconstruction can replace the original data.
