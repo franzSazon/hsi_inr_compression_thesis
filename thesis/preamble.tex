@@ -75,15 +75,35 @@
 \renewcommand{\headrulewidth}{0pt}
 \fancypagestyle{plain}{\fancyhf{}\fancyhead[R]{\thepage}\renewcommand{\headrulewidth}{0pt}}
 
-% ---- figure placeholder: shows the real file once it exists in figures/ ---
-%      \figureslot{label}{file-stem-without-extension}{caption}
-\newcommand{\figureslot}[3]{%
-  \begin{figure}[htbp]
+% ---- page breaks ----------------------------------------------------------
+%      A paragraph stays whole if this leaves fewer than about five empty lines
+%      at the bottom of the page. If it would leave more, the paragraph is cut,
+%      with at least three lines on each page.
+\raggedbottom
+\AtBeginDocument{\setlength{\topskip}{12pt plus 120pt}}
+\interlinepenalty=100
+\widowpenalties 3 10000 10000 0
+\clubpenalties 3 10000 10000 0
+\brokenpenalty=0
+\makeatletter
+\@secpenalty=0 \@beginparpenalty=10000 \@endparpenalty=0 \@itempenalty=0
+\makeatother
+
+% ---- figures: always at the top or bottom of a page, never between text ----
+%      \figureslot[placement][height]{label}{file-stem-without-extension}{caption}
+%      placement: t, b or tb (default). height: share of the text height, 0.55 by default.
+%      Shows the real file once it exists in figures/.
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.9}
+\renewcommand{\textfraction}{0.05}
+\renewcommand{\floatpagefraction}{0.8}
+\NewDocumentCommand{\figureslot}{O{tb} O{0.55} m m m}{%
+  \begin{figure}[!#1]
     \centering\singlespacing
-    \IfFileExists{figures/#2.png}{%
-      \includegraphics[width=\linewidth,height=0.55\textheight,keepaspectratio]{#2.png}}{%
-      \fbox{\parbox[c][0.18\textheight][c]{0.85\linewidth}{\centering\small\texttt{TODO figure: figures/#2.png}}}}
-    \caption{#3}\label{#1}
+    \IfFileExists{figures/#4.png}{%
+      \includegraphics[width=\linewidth,height=#2\textheight,keepaspectratio]{#4.png}}{%
+      \fbox{\parbox[c][0.18\textheight][c]{0.85\linewidth}{\centering\small\texttt{TODO figure: figures/#4.png}}}}
+    \caption{#5}\label{#3}
   \end{figure}}
 
 % ---- project macros (add your notation here) ---------------------------------
