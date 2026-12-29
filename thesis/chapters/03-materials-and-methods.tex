@@ -1,7 +1,7 @@
 % !TEX root = ../main.tex
 \chapter{MATERIALS AND METHODS}
 
-This chapter of the study details the research methods and experimental framework used to evaluate the efficacy of INRs for hyperspectral image compression. The study follows a quantitative experimental design, structured into four primary phases: Requirements Analysis, Data Acquisition, Implementation, and Performance Evaluation.
+This chapter of the study details the research methods and experimental framework used to evaluate the efficacy of INRs for hyperspectral image compression. The study follows a quantitative experimental design, structured into four primary phases: Requirements Analysis, Data Acquisition, Implementation, and Performance Evaluation, as shown in \cref{fig:methodology-flowchart}.
 
 \figureslot{fig:methodology-flowchart}{fig01-methodology-flowchart}{Flowchart of the methodology of the study}
 
@@ -216,6 +216,8 @@ where $\mathrm{TP}_m$ is the number of correctly classified samples of stage $m$
 \paragraph{Additional measures.} Three more measures were recorded. Top-2 accuracy is the share of samples whose true stage is among the two stages with the highest predicted probabilities. The F1-score of each maturity stage shows which stages are harder to classify. Confusion matrices show which stages are mistaken for one another, and were summed over the ten seeds for each dataset.
 
 \paragraph{Cross test.} In the main experiment, each dataset has its own classifier, which can adapt to the changes made by a compression method. An additional test was done to check whether the decoded patches can directly replace the original ones. The ten classifiers trained on the Raw dataset were applied to the test patches of the SIREN and JPEG datasets with no further training. For PCA, the 150 bands reconstructed from the $k$ scores were used, since a classifier with 150 input channels cannot take the scores. All inputs were standardized with the values from the Raw training patches. This test was planned while the main runs were ongoing, before its own results were seen.
+
+\paragraph{Statistical comparison.} The Friedman test \citep{friedman1937} was used to check whether the macro F1-scores per cube on the test set differ among the four datasets. This test was chosen because the scores of the four datasets are not independent samples, since every run is scored on the same test cubes, and runs with the same seed use the same order of training patches. Each of the ten seeds was therefore treated as a block. If the test was significant at the 0.05 level, every pair of datasets was compared with the Wilcoxon signed-rank test \citep{wilcoxon1945}, as suggested by \citet{benavoli2016}, using the Holm correction for multiple comparisons \citep{holm1979}. All seeds share one fixed split, so the tests cover the variation from the random start of the training and not the variation between fruits.
 
 \subsection{Computational Efficiency Metrics}
 
