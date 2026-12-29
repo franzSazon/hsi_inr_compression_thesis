@@ -6,11 +6,11 @@
 \toprule
 \textbf{DR Category} & \textbf{Algorithm/\allowbreak Techniques Used} & \textbf{Advantage} & \textbf{Limitation}\\
 \midrule
-\multirow{2}{=}{Feature Selection (Band Selection)} & Group-wise clustering Methods (Hierarchical, K-means, Spectral clustering) & Groups highly correlated spectral bands and selects one representative band from each cluster to reduce redundancy. & May discard globally discriminative bands that do not fit cluster boundaries and depend heavily on correct clustering structure.\\
+Feature Selection (Band Selection) & Group-wise clustering Methods (Hierarchical, K-means, Spectral clustering) & Groups highly correlated spectral bands and selects one representative band from each cluster to reduce redundancy. & May discard globally discriminative bands that do not fit cluster boundaries and depend heavily on correct clustering structure.\\
 \cmidrule(l){2-4}
  & Ranking-based Selection (Variance, Entropy, SNR) & Ranks each band using a statistical criterion and selects the most informative ones without modifying the original data. & Treats bands independently, ignoring inter-band correlations, leading to redundant or suboptimal sets of bands.\\
 \midrule
-\multirow{3}{=}{Feature Extraction (FE)} & Linear FE (PCA, ICA) & Transforms the data into a smaller set of latent variables using linear projections that maximize variance (PCA) or statistical independence (ICA). & Linear transformation cannot capture non-linear spectral relationships and loses the physical meaning of the bands.\\
+Feature Extraction (FE) & Linear FE (PCA, ICA) & Transforms the data into a smaller set of latent variables using linear projections that maximize variance (PCA) or statistical independence (ICA). & Linear transformation cannot capture non-linear spectral relationships and loses the physical meaning of the bands.\\
 \cmidrule(l){2-4}
  & Linear FE (LDA) & Uses class labels to find linear projections that maximize the separation between classes. & Requires sufficient labeled samples and is impractical for typical low-label HSI settings.\\
 \cmidrule(l){2-4}
