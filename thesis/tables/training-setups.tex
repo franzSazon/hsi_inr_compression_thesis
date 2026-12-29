@@ -3,7 +3,7 @@
 \begin{table}[!tb]
 \singlespacing
 \caption{Validation macro F1-score of the training setups.}\label{tab:training-setups}
-\begin{tabular}{@{}lcc@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lcc@{}}
 \toprule
 \textbf{Setup} & \textbf{Seeds} & \textbf{Macro F1-score} \\
 \midrule
@@ -14,6 +14,6 @@ With learning rate decay & 5 & 0.701 ($\pm$ 0.049) \\
 With data augmentation & 5 & 0.700 ($\pm$ 0.007) \\
 With decay and augmentation & 5 & 0.673 ($\pm$ 0.017) \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \par\vspace{4pt}{\fontsize{10}{12}\selectfont Mean values ($\pm$ standard deviation). Bold values indicate chosen setup.\par}
 \end{table}

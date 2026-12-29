@@ -3,7 +3,7 @@
 \begin{table}[!tb]
 \singlespacing
 \caption{Computational efficiency of the four datasets.}\label{tab:efficiency}
-\begin{tabular}{@{}l*{4}{@{\hspace{6.4pt}}c}@{}}
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}l*{4}{@{\hspace{6.4pt}}c}@{}}
 \toprule
 \textbf{Measure} & \textbf{Raw} & \textbf{SIREN} & \textbf{PCA} & \textbf{JPEG} \\
 \midrule
@@ -18,6 +18,6 @@ Decoding patches (secs) & -- & 0.0009 ($\pm$ 0.0002) & -- & -- \\
 Training (secs) & 44.4 ($\pm$ 0.8) & 43.6 ($\pm$ 0.5) & 39.3 ($\pm$ 1.8) & 43.6 ($\pm$ 0.5) \\
 GPU memory (GB) & 3.00 & 3.00 & 0.66 & 3.00 \\
 \bottomrule
-\end{tabular}
+\end{tabular*}
 \par\vspace{4pt}{\fontsize{10}{12}\selectfont Mean values ($\pm$ standard deviation).\par}
 \end{table}
