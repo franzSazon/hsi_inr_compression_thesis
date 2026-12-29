@@ -1,0 +1,20 @@
+% !TEX root = ../main.tex
+\chapter{RESULTS AND DISCUSSION}
+
+This chapter presents and discusses the results of the study in the order of its objectives. It covers the configuration of the SIREN, the fidelity of the reconstructions, the classification of papaya maturity, and the computational efficiency of the methods. The last section discusses what these results mean for the use of SIREN as a pre-processing method.
+
+\section{SIREN Architecture Search}
+
+\cref{tab:siren-search} shows the results of the architecture search on the 24 search cubes. Network sizes are given at 32-bit precision, and a dash marks a combination that was not tested. In the first stage, the size and depth of the network had little effect on the reconstruction. The mean PSNR of the 16 combinations ranged from 29.62 to 29.93 dB, although the largest networks had about ten times the parameters of the smallest. Deeper networks were also not always better. From 0.01 bpppb upward, the networks with 12 layers had the lowest PSNR at every size.
+
+\input{tables/siren-search}
+
+The learning rate and the frequency scaling factor had a larger effect. At 0.005 bpppb and a depth of 8, the mean PSNR ranged from 28.24 to 29.84 dB. The highest learning rate gave the lowest PSNR at every value of $\omega_0$, and the weakest result came from combining it with the highest $\omega_0$. This agrees with \citet{essakine2025}, who note that the frequency scaling parameter must be chosen for each task. A learning rate of 0.0001 with $\omega_0$ of 20 gave the highest PSNR, although $\omega_0$ of 30 was almost equal to it.
+
+Among the planned sizes, the best mean PSNR was 29.93 dB, so the rule accepted networks with at least 29.43 dB. All SAM values were within the margin of the rule. The smallest planned size, 0.005 bpppb, met the rule and was selected. After the two smaller sizes were added, 0.002 bpppb also met it with 29.57 dB, while 0.001 bpppb did not. Applied to all the sizes tested, the rule would therefore select 0.002 bpppb.
+
+This study used 0.005 bpppb instead, which is a departure from the rule. Its PSNR was higher than that of 0.002 bpppb on all 24 cubes, by 0.27 dB on average, and its training time was about the same at 69 seconds per cube. The cost of this choice is a stored size about 2.5 times larger. The two sizes were compared on reconstruction only, so their effect on classification is not known.
+
+\cref{tab:siren-configuration} lists the final configuration. The network has 24,484 parameters, which take 48,968 bytes per cube after conversion to FP16. Compared with the region of interest stored as 32-bit values, this is a compression ratio of 12,848. The ratio is the same for every cube, because all cubes were encoded with the same network size.
+
+\input{tables/siren-configuration}
