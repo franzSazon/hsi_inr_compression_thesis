@@ -1,0 +1,20 @@
+[
+ {
+  "started": "2026-12-25T16:41:33+00:00",
+  "gpu": "Tesla T4",
+  "python": "3.13.18",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "cudnn": 92400,
+  "numpy": "2.4.6",
+  "git_commit": "dd4458bded301c2cc87c700730f6845b6c5cc007",
+  "code_sha256": {
+   "src/md_alexnet.py": "2953fa13e44531ebc0a66d819c8a53daa0ed451030bd1a7491558ba180fb3ee4",
+   "scripts/train_classifier.py": "cfddde7e4cfb03799e57a45ff54ed341e1d7fa60332755428c9019634f77b8ec"
+  },
+  "first_epoch": 1,
+  "data_load_s": 7.0037537729995165,
+  "last_epoch": 200,
+  "peak_gpu_gb": 2.620225536
+ }
+]

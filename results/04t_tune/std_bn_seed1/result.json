@@ -1,0 +1,77 @@
+{
+ "finished": "2026-12-25T16:45:51+00:00",
+ "config": {
+  "dataset": "raw",
+  "seed": 1,
+  "trial": false,
+  "epochs": 200,
+  "model": "MD-AlexNet, Garillos-Manliguez and Chiang 2021, Fig. 7, with batch normalization (eps 1e-3, momentum 0.01)",
+  "dropout": 0.4,
+  "batch_size": 100,
+  "optimizer": "Adam",
+  "lr": 0.0001,
+  "betas": [
+   0.9,
+   0.999
+  ],
+  "eps": 1e-07,
+  "weight_decay": 0.0,
+  "loss": "cross_entropy",
+  "augmentation": "none",
+  "input_scaling": "per channel, mean and std of the training patches",
+  "init": "glorot_uniform weights, zero biases",
+  "shuffle": "numpy default_rng([seed, epoch])",
+  "select_on": "val_cube_macro_f1, earliest epoch on ties",
+  "cube_rule": "mean of the nine patch softmax outputs",
+  "label_column": "Label_6Class",
+  "split_column": "Split",
+  "master_csv_sha256": "89876157109a49e9c8be88502525b0d772f3d1296d9c9a656af1227538281028",
+  "ckpt_every": 25,
+  "variant": "std_bn",
+  "tune": true,
+  "lr_schedule": "constant"
+ },
+ "parameters": 4947254,
+ "channels": 150,
+ "best_epoch": 181,
+ "val": {
+  "loss": 1.5321631397905229,
+  "patch_acc": 0.6253561253561254,
+  "patch_macro_f1": 0.6074924620209646,
+  "cube_acc": 0.7692307692307693,
+  "cube_macro_f1": 0.7501237827812667
+ },
+ "timing": {
+  "train_s_total": 67.33803070699287,
+  "train_s_per_epoch": 0.33669015353496434,
+  "eval_s_per_epoch": 0.01446472142001312,
+  "n_sessions": 1,
+  "peak_gpu_gb": 2.6204288
+ },
+ "train_last_epoch": {
+  "loss": 0.18208768391586225,
+  "patch_acc": 0.9247815230961298,
+  "patch_macro_f1": 0.9228208577955531,
+  "cube_acc": 0.9887640449438202,
+  "cube_macro_f1": 0.9900650480536598
+ },
+ "val_cube_macro_f1_median_last20": 0.6737496148169774,
+ "environment_first_session": {
+  "started": "2026-12-25T16:44:27+00:00",
+  "gpu": "Tesla T4",
+  "python": "3.13.18",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "cudnn": 92400,
+  "numpy": "2.4.6",
+  "git_commit": "dd4458bded301c2cc87c700730f6845b6c5cc007",
+  "code_sha256": {
+   "src/md_alexnet.py": "2953fa13e44531ebc0a66d819c8a53daa0ed451030bd1a7491558ba180fb3ee4",
+   "scripts/train_classifier.py": "cfddde7e4cfb03799e57a45ff54ed341e1d7fa60332755428c9019634f77b8ec"
+  },
+  "first_epoch": 1,
+  "data_load_s": 6.426178928999434,
+  "last_epoch": 200,
+  "peak_gpu_gb": 2.6204288
+ }
+}

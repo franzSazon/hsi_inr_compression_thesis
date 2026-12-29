@@ -1,0 +1,77 @@
+{
+ "finished": "2026-12-25T17:09:27+00:00",
+ "config": {
+  "dataset": "raw",
+  "seed": 4,
+  "trial": false,
+  "epochs": 200,
+  "model": "MD-AlexNet, Garillos-Manliguez and Chiang 2021, Fig. 7",
+  "dropout": 0.4,
+  "batch_size": 100,
+  "optimizer": "Adam",
+  "lr": 0.0001,
+  "betas": [
+   0.9,
+   0.999
+  ],
+  "eps": 1e-07,
+  "weight_decay": 0.0,
+  "loss": "cross_entropy",
+  "augmentation": "none",
+  "input_scaling": "per channel, mean and std of the training patches",
+  "init": "glorot_uniform weights, zero biases",
+  "shuffle": "numpy default_rng([seed, epoch])",
+  "select_on": "val_cube_macro_f1, earliest epoch on ties",
+  "cube_rule": "mean of the nine patch softmax outputs",
+  "label_column": "Label_6Class",
+  "split_column": "Split",
+  "master_csv_sha256": "89876157109a49e9c8be88502525b0d772f3d1296d9c9a656af1227538281028",
+  "ckpt_every": 25,
+  "variant": "std",
+  "tune": true,
+  "lr_schedule": "constant"
+ },
+ "parameters": 4937686,
+ "channels": 150,
+ "best_epoch": 125,
+ "val": {
+  "loss": 2.1086102246622813,
+  "patch_acc": 0.6695156695156695,
+  "patch_macro_f1": 0.6527225805624882,
+  "cube_acc": 0.7948717948717948,
+  "cube_macro_f1": 0.7802631578947369
+ },
+ "timing": {
+  "train_s_total": 60.440280819008876,
+  "train_s_per_epoch": 0.30220140409504437,
+  "eval_s_per_epoch": 0.012919448504985666,
+  "n_sessions": 1,
+  "peak_gpu_gb": 2.620225536
+ },
+ "train_last_epoch": {
+  "loss": 4.076315481168092e-05,
+  "patch_acc": 1.0,
+  "patch_macro_f1": 1.0,
+  "cube_acc": 1.0,
+  "cube_macro_f1": 1.0
+ },
+ "val_cube_macro_f1_median_last20": 0.7464232973004904,
+ "environment_first_session": {
+  "started": "2026-12-25T17:08:07+00:00",
+  "gpu": "Tesla T4",
+  "python": "3.13.18",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "cudnn": 92400,
+  "numpy": "2.4.6",
+  "git_commit": "4e2a81e7286cac06f69f94bd04a8912c54e3cc7e",
+  "code_sha256": {
+   "src/md_alexnet.py": "2953fa13e44531ebc0a66d819c8a53daa0ed451030bd1a7491558ba180fb3ee4",
+   "scripts/train_classifier.py": "67ec7fe81bf7530a09925506387edc3c4ee247d9395e7eaf5238f825d57fc07f"
+  },
+  "first_epoch": 1,
+  "data_load_s": 6.374027357000159,
+  "last_epoch": 200,
+  "peak_gpu_gb": 2.620225536
+ }
+}
