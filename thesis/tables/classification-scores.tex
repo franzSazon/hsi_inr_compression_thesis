@@ -1,0 +1,28 @@
+% !TEX root = ../main.tex
+% Written by notebooks/paper_tables_and_figures.ipynb. To change it, edit the notebook and run it again.
+\begin{table}[!tb]
+\singlespacing
+\caption{Classification scores of the four datasets on the test set.}\label{tab:classification-scores}
+\begin{tabular}{@{}l*{4}{@{\hspace{6pt}}c}@{}}
+\toprule
+\textbf{Metric} & \textbf{Raw} & \textbf{SIREN} & \textbf{PCA} & \textbf{JPEG} \\
+\midrule
+\multicolumn{5}{@{}l}{Per cube} \\
+Accuracy & 0.728 ($\pm$ 0.033) & 0.732 ($\pm$ 0.029) & 0.769 ($\pm$ 0.031) & 0.715 ($\pm$ 0.034) \\
+Precision & 0.735 ($\pm$ 0.034) & 0.737 ($\pm$ 0.030) & 0.776 ($\pm$ 0.030) & 0.729 ($\pm$ 0.031) \\
+Recall & 0.727 ($\pm$ 0.033) & 0.729 ($\pm$ 0.029) & 0.767 ($\pm$ 0.033) & 0.714 ($\pm$ 0.032) \\
+Macro F1-score & 0.722 ($\pm$ 0.034) & 0.724 ($\pm$ 0.031) & 0.765 ($\pm$ 0.032) & 0.709 ($\pm$ 0.034) \\
+ROC-AUC & 0.955 ($\pm$ 0.006) & 0.957 ($\pm$ 0.007) & 0.964 ($\pm$ 0.004) & 0.953 ($\pm$ 0.007) \\
+Top-2 accuracy & 0.960 ($\pm$ 0.018) & 0.967 ($\pm$ 0.014) & 0.981 ($\pm$ 0.012) & 0.964 ($\pm$ 0.018) \\
+\midrule
+\multicolumn{5}{@{}l}{Per patch} \\
+Accuracy & 0.630 ($\pm$ 0.015) & 0.631 ($\pm$ 0.018) & 0.663 ($\pm$ 0.015) & 0.621 ($\pm$ 0.017) \\
+Precision & 0.628 ($\pm$ 0.017) & 0.631 ($\pm$ 0.020) & 0.661 ($\pm$ 0.013) & 0.622 ($\pm$ 0.016) \\
+Recall & 0.628 ($\pm$ 0.016) & 0.628 ($\pm$ 0.019) & 0.660 ($\pm$ 0.016) & 0.619 ($\pm$ 0.017) \\
+Macro F1-score & 0.625 ($\pm$ 0.016) & 0.624 ($\pm$ 0.020) & 0.658 ($\pm$ 0.015) & 0.615 ($\pm$ 0.018) \\
+ROC-AUC & 0.920 ($\pm$ 0.006) & 0.915 ($\pm$ 0.008) & 0.931 ($\pm$ 0.007) & 0.916 ($\pm$ 0.007) \\
+Top-2 accuracy & 0.917 ($\pm$ 0.012) & 0.918 ($\pm$ 0.014) & 0.935 ($\pm$ 0.010) & 0.910 ($\pm$ 0.012) \\
+\bottomrule
+\end{tabular}
+\par\vspace{4pt}{\fontsize{10}{12}\selectfont Values are mean ($\pm$ standard deviation).\par}
+\end{table}

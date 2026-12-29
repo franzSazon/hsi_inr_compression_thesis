@@ -1,0 +1,32 @@
+% !TEX root = ../main.tex
+% Written by notebooks/paper_tables_and_figures.ipynb. To change it, edit the notebook and run it again.
+\begin{table}[!tb]
+\singlespacing
+\caption{SIREN search results on the 24 search cubes.}\label{tab:siren-search}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\multicolumn{5}{@{}l}{Size and depth, at a learning rate of 0.0002 and $\omega_0$ of 30} \\
+\textbf{Size, bpppb} & \textbf{Depth 2} & \textbf{Depth 4} & \textbf{Depth 8} & \textbf{Depth 12} \\
+\midrule
+0.005 & 29.69 (0.101) & 29.79 (0.101) & 29.80 (0.100) & 29.76 (0.101) \\
+0.01 & 29.83 (0.100) & 29.89 (0.100) & 29.86 (0.100) & 29.77 (0.100) \\
+0.02 & 29.89 (0.100) & 29.93 (0.100) & 29.85 (0.100) & 29.66 (0.101) \\
+0.05 & 29.90 (0.100) & 29.86 (0.100) & 29.74 (0.100) & 29.62 (0.101) \\
+\midrule
+\multicolumn{5}{@{}l}{Learning rate and $\omega_0$, at 0.005 bpppb and depth 8} \\
+\textbf{Learning rate} & \textbf{$\bm{\omega_0}$ = 20} & \textbf{$\bm{\omega_0}$ = 30} & \textbf{$\bm{\omega_0}$ = 60} &  \\
+\midrule
+0.0001 & \textbf{29.84 (0.100)} & 29.84 (0.100) & 29.78 (0.101) &  \\
+0.0002 & 29.83 (0.100) & 29.80 (0.100) & 29.61 (0.101) &  \\
+0.0005 & 29.71 (0.101) & 29.52 (0.102) & 28.24 (0.106) &  \\
+\midrule
+\multicolumn{5}{@{}l}{Smaller sizes, at a learning rate of 0.0001 and $\omega_0$ of 20} \\
+\textbf{Size, bpppb} & \textbf{Depth 2} & \textbf{Depth 4} & \textbf{Depth 8} & \textbf{Depth 12} \\
+\midrule
+0.001 & -- & 29.07 (0.106) & 29.18 (0.104) & -- \\
+0.002 & -- & 29.49 (0.103) & 29.57 (0.102) & -- \\
+0.005 & -- & 29.79 (0.101) & \textbf{29.84 (0.100)} & -- \\
+\bottomrule
+\end{tabular}
+\par\vspace{4pt}{\fontsize{10}{12}\selectfont Values are mean PSNR in dB (mean SAM in radians). Bold values indicate chosen configuration for encoding.\par}
+\end{table}

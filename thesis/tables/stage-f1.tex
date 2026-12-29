@@ -1,0 +1,19 @@
+% !TEX root = ../main.tex
+% Written by notebooks/paper_tables_and_figures.ipynb. To change it, edit the notebook and run it again.
+\begin{table}[!tb]
+\singlespacing
+\caption{F1-score of each maturity stage on the test set.}\label{tab:stage-f1}
+\begin{tabular}{@{}lc*{4}{@{\hspace{6pt}}c}@{}}
+\toprule
+\textbf{Stage} & \textbf{Cubes} & \textbf{Raw} & \textbf{SIREN} & \textbf{PCA} & \textbf{JPEG} \\
+\midrule
+MS1 & 9 & 0.731 ($\pm$ 0.089) & 0.745 ($\pm$ 0.051) & 0.763 ($\pm$ 0.066) & 0.711 ($\pm$ 0.041) \\
+MS2 & 10 & 0.665 ($\pm$ 0.078) & 0.648 ($\pm$ 0.097) & 0.726 ($\pm$ 0.082) & 0.677 ($\pm$ 0.078) \\
+MS3 & 14 & 0.689 ($\pm$ 0.066) & 0.705 ($\pm$ 0.050) & 0.791 ($\pm$ 0.072) & 0.663 ($\pm$ 0.088) \\
+MS4 & 14 & 0.715 ($\pm$ 0.050) & 0.701 ($\pm$ 0.067) & 0.758 ($\pm$ 0.061) & 0.705 ($\pm$ 0.057) \\
+MS5 & 15 & 0.738 ($\pm$ 0.044) & 0.769 ($\pm$ 0.046) & 0.770 ($\pm$ 0.045) & 0.724 ($\pm$ 0.047) \\
+MS6 & 16 & 0.792 ($\pm$ 0.042) & 0.776 ($\pm$ 0.069) & 0.783 ($\pm$ 0.063) & 0.773 ($\pm$ 0.043) \\
+\bottomrule
+\end{tabular}
+\par\vspace{4pt}{\fontsize{10}{12}\selectfont Values are mean ($\pm$ standard deviation).\par}
+\end{table}

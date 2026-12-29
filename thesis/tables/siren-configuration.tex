@@ -1,0 +1,21 @@
+% !TEX root = ../main.tex
+% Written by notebooks/paper_tables_and_figures.ipynb. To change it, edit the notebook and run it again.
+\begin{table}[!tb]
+\singlespacing
+\caption{SIREN configuration used to encode the 512 cubes.}\label{tab:siren-configuration}
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Setting} & \textbf{Value} \\
+\midrule
+Size at 32-bit precision & 0.005 bpppb \\
+Hidden-to-hidden layers, $n_h$ & 8 \\
+Width of the layers, $w_h$ & 46 \\
+Number of parameters & 24,484 \\
+Learning rate & 0.0001 \\
+Frequency scaling factor, $\omega_0$ & 20 \\
+Stored size per cube, FP16 & 48,968 bytes \\
+Size as stored, FP16 & 0.0025 bpppb \\
+Compression ratio & 12,848 \\
+\bottomrule
+\end{tabular}
+\end{table}

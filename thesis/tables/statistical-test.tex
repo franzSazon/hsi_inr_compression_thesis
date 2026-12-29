@@ -1,0 +1,23 @@
+% !TEX root = ../main.tex
+% Written by notebooks/paper_tables_and_figures.ipynb. To change it, edit the notebook and run it again.
+\begin{table}[!tb]
+\singlespacing
+\caption{Statistical comparison of the macro F1-scores of the four datasets.}\label{tab:statistical-test}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Comparison} & \textbf{Mean difference} & \textbf{Statistic} & \textbf{p-value} & \textbf{Holm p-value} \\
+\midrule
+\multicolumn{5}{@{}l}{Friedman test} \\
+All four datasets & -- & 9.72 & \textbf{0.021} & -- \\
+\midrule
+\multicolumn{5}{@{}l}{Wilcoxon signed-rank tests} \\
+Raw and SIREN & $-0.002$ & 24 & 0.770 & 1.000 \\
+Raw and PCA & $-0.043$ & 4 & 0.014 & 0.068 \\
+Raw and JPEG & $0.013$ & 22 & 0.625 & 1.000 \\
+SIREN and PCA & $-0.041$ & 9 & 0.064 & 0.258 \\
+SIREN and JPEG & $0.015$ & 15 & 0.232 & 0.697 \\
+PCA and JPEG & $0.056$ & 1 & 0.004 & \textbf{0.023} \\
+\bottomrule
+\end{tabular}
+\par\vspace{4pt}{\fontsize{10}{12}\selectfont Bold values indicate significance at the 0.05 level.\par}
+\end{table}

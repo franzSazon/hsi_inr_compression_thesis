@@ -1,0 +1,17 @@
+% !TEX root = ../main.tex
+% Written by notebooks/paper_tables_and_figures.ipynb. To change it, edit the notebook and run it again.
+\begin{table}[!tb]
+\singlespacing
+\caption{Macro F1-score of the cross test on the test set.}\label{tab:cross-test}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Dataset} & \textbf{Own classifier} & \textbf{Raw classifier} & \textbf{Difference from Raw} \\
+\midrule
+Raw & 0.722 ($\pm$ 0.034) & 0.722 ($\pm$ 0.034) & -- \\
+SIREN & 0.724 ($\pm$ 0.031) & 0.497 ($\pm$ 0.031) & $-$0.225 ($\pm$ 0.022) \\
+PCA & 0.765 ($\pm$ 0.032) & 0.689 ($\pm$ 0.039) & $-$0.033 ($\pm$ 0.019) \\
+JPEG & 0.709 ($\pm$ 0.034) & 0.582 ($\pm$ 0.056) & $-$0.140 ($\pm$ 0.060) \\
+\bottomrule
+\end{tabular}
+\par\vspace{4pt}{\fontsize{10}{12}\selectfont Values are mean ($\pm$ standard deviation).\par}
+\end{table}

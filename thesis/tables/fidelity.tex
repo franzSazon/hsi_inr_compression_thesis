@@ -1,0 +1,22 @@
+% !TEX root = ../main.tex
+% Written by notebooks/paper_tables_and_figures.ipynb. To change it, edit the notebook and run it again.
+\begin{table}[!tb]
+\singlespacing
+\caption{Reconstruction fidelity of SIREN, PCA, and JPEG over the 512 cubes.}\label{tab:fidelity}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Method} & \textbf{PSNR, dB} & \textbf{SSIM} & \textbf{SAM, rad} \\
+\midrule
+\multicolumn{4}{@{}l}{Region of interest} \\
+SIREN & 30.01 ($\pm$ 1.03) & 0.670 ($\pm$ 0.090) & 0.088 ($\pm$ 0.027) \\
+PCA & 35.89 ($\pm$ 1.29) & 0.903 ($\pm$ 0.027) & 0.048 ($\pm$ 0.014) \\
+JPEG & 30.00 ($\pm$ 1.01) & 0.685 ($\pm$ 0.066) & 0.088 ($\pm$ 0.027) \\
+\midrule
+\multicolumn{4}{@{}l}{Nine patches} \\
+SIREN & 31.98 ($\pm$ 1.86) & 0.656 ($\pm$ 0.095) & 0.053 ($\pm$ 0.014) \\
+PCA & 37.26 ($\pm$ 1.93) & 0.898 ($\pm$ 0.028) & 0.030 ($\pm$ 0.008) \\
+JPEG & 32.14 ($\pm$ 1.69) & 0.674 ($\pm$ 0.068) & 0.054 ($\pm$ 0.012) \\
+\bottomrule
+\end{tabular}
+\par\vspace{4pt}{\fontsize{10}{12}\selectfont Values are mean ($\pm$ standard deviation).\par}
+\end{table}

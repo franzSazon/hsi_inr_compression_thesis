@@ -1,0 +1,17 @@
+% !TEX root = ../main.tex
+% Written by notebooks/paper_tables_and_figures.ipynb. To change it, edit the notebook and run it again.
+\begin{table}[!tb]
+\singlespacing
+\caption{Validation macro F1-score of the training setups in the second round.}\label{tab:training-setups}
+\begin{tabular}{@{}lc@{}}
+\toprule
+\textbf{Setup} & \textbf{Macro F1-score} \\
+\midrule
+Standardization & \textbf{0.710 ($\bm{\pm}$ 0.023)} \\
+With learning rate decay & 0.701 ($\pm$ 0.049) \\
+With data augmentation & 0.700 ($\pm$ 0.007) \\
+With decay and augmentation & 0.673 ($\pm$ 0.017) \\
+\bottomrule
+\end{tabular}
+\par\vspace{4pt}{\fontsize{10}{12}\selectfont Values are mean ($\pm$ standard deviation). Bold values indicate chosen setup.\par}
+\end{table}

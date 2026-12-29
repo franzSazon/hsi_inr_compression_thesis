@@ -1,0 +1,23 @@
+% !TEX root = ../main.tex
+% Written by notebooks/paper_tables_and_figures.ipynb. To change it, edit the notebook and run it again.
+\begin{table}[!tb]
+\singlespacing
+\caption{Computational efficiency of the four datasets.}\label{tab:efficiency}
+\begin{tabular}{@{}l*{4}{@{\hspace{6.4pt}}c}@{}}
+\toprule
+\textbf{Measure} & \textbf{Raw} & \textbf{SIREN} & \textbf{PCA} & \textbf{JPEG} \\
+\midrule
+\multicolumn{5}{@{}l}{Compression} \\
+Compression ratio & -- & 12,848 & 5.17 & 246 ($\pm$ 48) \\
+Stored size (MB) & 629.1 & 0.049 & 121.6 & 2.66 ($\pm$ 0.55) \\
+Encoding (secs) & -- & 80.60 ($\pm$ 1.75) & 0.019 ($\pm$ 0.020) & 0.84 ($\pm$ 0.04) \\
+Decoding region (secs) & -- & 0.063 ($\pm$ 0.002) & 0.028 ($\pm$ 0.027) & 0.97 ($\pm$ 0.05) \\
+Decoding patches (secs) & -- & 0.0009 ($\pm$ 0.0002) & -- & -- \\
+\midrule
+\multicolumn{5}{@{}l}{Classifier} \\
+Training (secs) & 44.4 ($\pm$ 0.8) & 43.6 ($\pm$ 0.5) & 39.3 ($\pm$ 1.8) & 43.6 ($\pm$ 0.5) \\
+GPU memory (GB) & 3.00 & 3.00 & 0.66 & 3.00 \\
+\bottomrule
+\end{tabular}
+\par\vspace{4pt}{\fontsize{10}{12}\selectfont Values are mean ($\pm$ standard deviation).\par}
+\end{table}
