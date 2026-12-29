@@ -1,0 +1,18 @@
+{
+ "metric": "test_cube_macro_f1",
+ "datasets": [
+  "raw",
+  "siren",
+  "pca",
+  "jpeg_q17"
+ ],
+ "blocks": 10,
+ "alpha": 0.05,
+ "statistic": 9.719999999999999,
+ "df": 3,
+ "p_value": 0.021102512414100234,
+ "p_value_method": "chi-square approximation",
+ "significant": true,
+ "scipy": "1.18.1",
+ "runs_sha256": "539e7416aa0bd395e6050008369e5d2d6c7596579835fede394263e0511be75f"
+}
