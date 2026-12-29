@@ -27,7 +27,7 @@ The main contribution of this study is the development of an INR-based compressi
 
 \subsection{Loading and preparing HSI cubes}
 
-The initial step involved loading the raw hyperspectral data cubes into the experimental environment. The open-source Python module Spectral Python (SPy) was used to read the .hdr and binary files associated with the ENVI format used in the dataset, ensuring accurate extraction of the 3D spectral cubes. Once the data was loaded, it underwent preprocessing to facilitate the training of the coordinate-based neural networks. The mapping from a pixel position to its full spectrum follows \citet{rezasoltani2023}.
+The initial step involved loading the raw hyperspectral data cubes into the experimental environment. The open-source Python module Spectral Python (SPy) was used to read the .hdr and binary files associated with the ENVI format used in the dataset, ensuring accurate extraction of the 3D spectral cubes. Once the data was loaded, it underwent pre-processing to facilitate the training of the coordinate-based neural networks. The mapping from a pixel position to its full spectrum follows \citet{rezasoltani2023}.
 
 \paragraph{Region of interest and patches.} A fixed region of $1024 \times 1024$ pixels was cut from every cube, starting at column 470 and row 32 of the $2048 \times 1088$ image. Nine patches of $32 \times 32$ pixels were defined inside this region as a three by three grid, with 256 pixels between the corners of neighboring patches. The region size and patch layout follow \citet{garillos2021}, as shown in \cref{fig:papaya-hsi-sample}. The positions are the same for every cube and every compression method, so all methods are compared on the same locations.
 
@@ -88,7 +88,7 @@ Once the SIREN network was trained, the learned parameters ($\Theta$) served as 
 
 The decoding phase uses the ability of the INR framework to be queried at selected positions. Because the SIREN architecture models the hyperspectral data as a function $f_\Theta(x,y)$ of the pixel position, reconstruction was performed in two distinct modes depending on the evaluation objective, as shown in \cref{fig:inr-compression-framework}:
 
-\paragraph{Global reconstruction.} This reconstruction was done to assess the compression quality. A query grid covering all coordinates of the region of interest ($1024 \times 1024$) was passed to the network, generating a $1024 \times 1024 \times 150$ data cube at the original pixel positions. This reconstruction is necessary to perform pixel-to-pixel comparisons against the preprocessed region of the original cube using the metrics discussed in the next section.
+\paragraph{Global reconstruction.} This reconstruction was done to assess the compression quality. A query grid covering all coordinates of the region of interest ($1024 \times 1024$) was passed to the network, generating a $1024 \times 1024 \times 150$ data cube at the original pixel positions. This reconstruction is necessary to perform pixel-to-pixel comparisons against the pre-processed region of the original cube using the metrics discussed in the next section.
 
 \paragraph{Direct patch synthesis.} This reconstruction was done for downstream classification. Instead of decoding the whole region, coordinate grids corresponding only to the nine $32 \times 32$ patches were generated, and the network performed a forward pass to predict spectral values only for these locations. The decoded patches keep all 150 bands, so this reduces the data that must be stored and decoded, not the number of spectral dimensions given to the classifier. The directly decoded patches were compared with the same pixels of the global reconstruction to check that both give the same values. These patches were used to assess whether INR-based compression maintains the spatial-spectral information required for classification.
 
@@ -96,7 +96,7 @@ The decoding phase uses the ability of the INR framework to be queried at select
 
 \section{Fidelity Evaluation}
 
-To assess the quality of the compression, the reconstructed hyperspectral data was evaluated against the preprocessed original data using three quantitative metrics. These metrics were selected to measure fidelity across three distinct dimensions: pixel-wise intensity accuracy, spatial structural integrity, and spectral shape preservation. Each metric was computed per cube on the valid pixels only, once for the whole region of interest and once for the nine patches, and then averaged over the 512 cubes. The SIREN, PCA, and JPEG reconstructions were scored in the same way.
+To assess the quality of the compression, the reconstructed hyperspectral data was evaluated against the pre-processed original data using three quantitative metrics. These metrics were selected to measure fidelity across three distinct dimensions: pixel-wise intensity accuracy, spatial structural integrity, and spectral shape preservation. Each metric was computed per cube on the valid pixels only, once for the whole region of interest and once for the nine patches, and then averaged over the 512 cubes. The SIREN, PCA, and JPEG reconstructions were scored in the same way.
 
 \paragraph{Peak signal-to-noise ratio (PSNR).} To quantify the pixel-wise reconstruction error, the Peak Signal-to-Noise Ratio (PSNR) is employed. As utilized by \citet{rezasoltani2023} in their baseline study, PSNR measures the ratio between the maximum possible power of a signal and the power of the corrupting noise (reconstruction error). It is defined as:
 
@@ -105,7 +105,7 @@ To assess the quality of the compression, the reconstructed hyperspectral data w
   \mathrm{PSNR} = 10 \cdot \log_{10}\left(\frac{R^2}{\mathrm{MSE}}\right)
 \end{equation}
 
-Where:
+where:
 
 \begin{quote}
 $R$ : the maximum possible pixel value, which is 1.0 for the clipped data; and
@@ -122,7 +122,7 @@ A higher PSNR value indicates a lower reconstruction error and higher image qual
   \mathrm{SSIM}(x, y) = \frac{(2\mu_x\mu_y + C_1)(2\sigma_{xy} + C_2)}{(\mu_x^2 + \mu_y^2 + C_1)(\sigma_x^2 + \sigma_y^2 + C_2)}
 \end{equation}
 
-Where:
+where:
 
 \begin{quote}
 $\mu_x, \mu_y$: the local means of $x$ and $y$; and
@@ -141,7 +141,7 @@ $C_1, C_2$: constants to stabilize the division, set to $0.01^2$ and $0.03^2$.
   \mathrm{SAM}(\mathbf{t}, \mathbf{r}) = \cos^{-1}\left(\frac{\mathbf{t} \cdot \mathbf{r}}{\|\mathbf{t}\|_2 \|\mathbf{r}\|_2}\right)
 \end{equation}
 
-Where:
+where:
 
 \begin{quote}
 $\mathbf{t} \cdot \mathbf{r}$: the dot product of the vectors; and
@@ -151,9 +151,9 @@ $\|\cdot\|_2$: denotes the Euclidean norm.
 
 \section{Patch Extraction, Dimensionality Reduction, and Compression}
 
-Following the implementation of the compression pipeline, the study prepared four datasets for a comparative analysis: the original patches (Raw), the INR reconstructions (SIREN), the PCA scores (PCA), and the JPEG reconstructions (JPEG). The Raw dataset serves as the uncompressed reference, and the SIREN dataset represents the proposed method. PCA and JPEG were chosen because each represents an established approach to one of the two main problems of HSI data described in the review of literature. PCA represents dimensionality reduction, which addresses the high number of spectral bands, while JPEG represents traditional compression, which addresses the large storage size. All four datasets were made from the same preprocessed regions and use the same nine patch locations per cube. The Raw, SIREN, and JPEG patches have a size of $32 \times 32 \times 150$, while the PCA patches have a size of $32 \times 32 \times k$, where $k$ is the number of components kept.
+Following the implementation of the compression pipeline, the study prepared four datasets for a comparative analysis: the original patches (Raw), the INR reconstructions (SIREN), the PCA scores (PCA), and the JPEG reconstructions (JPEG). The Raw dataset serves as the uncompressed reference, and the SIREN dataset represents the proposed method. PCA and JPEG were chosen because each represents an established approach to one of the two main problems of HSI data described in the review of literature. PCA represents dimensionality reduction, which addresses the high number of spectral bands, while JPEG represents traditional compression, which addresses the large storage size. All four datasets were made from the same pre-processed regions and use the same nine patch locations per cube. The Raw, SIREN, and JPEG patches have a size of $32 \times 32 \times 150$, while the PCA patches have a size of $32 \times 32 \times k$, where $k$ is the number of components kept.
 
-\paragraph{Patch-based sampling (original).} This dataset serves as the uncompressed reference for classification performance. Since processing the full $2048 \times 1088 \times 150$ hypercubes is computationally expensive, spatial data reduction was applied via patching. From the preprocessed region of each cube, the nine non-overlapping sub-regions of size $32 \times 32 \times 150$ were extracted and stored as 32-bit values. These patches keep all 150 bands and were not compressed.
+\paragraph{Patch-based sampling (original).} This dataset serves as the uncompressed reference for classification performance. Since processing the full $2048 \times 1088 \times 150$ hypercubes is computationally expensive, spatial data reduction was applied via patching. From the pre-processed region of each cube, the nine non-overlapping sub-regions of size $32 \times 32 \times 150$ were extracted and stored as 32-bit values. These patches keep all 150 bands and were not compressed.
 
 \paragraph{PCA reduction (baseline).} To represent traditional linear dimensionality reduction, Principal Component Analysis (PCA) was applied as the baseline comparison. One PCA was fitted on the spectra of all valid pixels in the regions of the 356 training cubes. The spectra were mean-centered, with no other scaling. The smallest number of components $k$ that explains 99\% of the spectral variance was kept. The validation and test cubes were projected with the same components and did not enter the fit. The classifier received the $k$ component scores of each pixel in the nine patches. For the fidelity metrics, the 150 bands were reconstructed from these scores and clipped to $[0, 1]$. The loadings of the components were also examined by wavelength to identify which bands they draw on.
 
@@ -173,7 +173,7 @@ As noted by \citet{garillos2021}, AlexNet has only eight layers, which makes it 
 
 \paragraph{AlexNet training configuration.} Each $32 \times 32$ patch was one training sample with the maturity stage of its cube as the label. This gave 3,204 training, 702 validation, and 702 test patches per dataset. The learning rate of 0.0001 and the batch size of 100 follow \citet{garillos2021}. The network was trained with the Adam optimizer and the cross-entropy loss for 200 epochs, with no data augmentation. Each input channel was standardized with the mean and standard deviation of the training patches of the same dataset. For PCA, this gives all $k$ components the same spread, including those that explain little variance. After each epoch, the network was scored on the validation set, and the epoch with the highest macro F1-score per cube was kept. The test set was scored once per run with the kept network. Training was repeated with ten random seeds for each dataset, for a total of 40 runs.
 
-\paragraph{Choice of the training settings.} The input standardization is an addition to the setup of \citet{garillos2021}. It was chosen by comparing training setups on the Raw dataset using validation scores only. The setups were the network without standardization, with standardization, and with standardization combined with batch normalization, learning rate decay, data augmentation, or both decay and augmentation. Each setup was run with three or five random seeds, and the one with the highest mean validation macro F1-score was selected and used unchanged for all four datasets. The test score of one Raw run without standardization had been seen before this comparison.
+\paragraph{Choice of the training settings.} The input standardization is an addition to the setup of \citet{garillos2021}. It was chosen by comparing training setups on the Raw dataset using validation scores only. The setups were the network without standardization, with standardization, and with standardization combined with batch normalization, learning rate decay, data augmentation, or both decay and augmentation. Each setup was run with three or five random seeds. Each run was scored by its median validation macro F1-score per cube over the last 20 epochs, and the setup with the highest mean score was selected and used unchanged for all four datasets. The test score of one Raw run without standardization had been seen before this comparison.
 
 \paragraph{Unit of classification.} The network classifies single patches, but the main results are reported per cube. The softmax outputs of the nine patches of a cube were averaged, and the stage with the highest mean was taken as the prediction for that cube. The results per cube are the main results because the nine patches of a cube come from the same fruit and are not independent samples. The results per patch are reported beside them, since \citet{garillos2021} evaluated individual patches.
 
@@ -232,6 +232,6 @@ To evaluate practical feasibility, computational efficiency metrics were recorde
 
 The original region is the $1024 \times 1024 \times 150$ region of interest stored as 32-bit values, not the full file of the cube. The stored representation is the FP16 weights for the SIREN, the 150 image files for JPEG, and the $k$ scores of every pixel of the region as 32-bit values for PCA. The PCA components are shared by all cubes and are not counted in the ratio. The map of valid pixels is also not counted for any method. The methods were not matched on stored size, so their fidelity and classification scores are not compared at equal storage.
 
-\paragraph{Encoding time.} The wall-clock time (in seconds) required to compress one cube, not including the loading of the cube, the scoring, and the saving of files. For the SIREN, this is the training of the network, including the PSNR checks every 500 steps. For PCA, this is the projection of the region into the $k$ component scores. The fit of the PCA is done once for all cubes, so its time is reported separately. For JPEG, this is the conversion to 8-bit values and the coding of the 150 bands on one processor core. The JPEG times were measured while the runs for two quality settings were ongoing on the same computer. The original patches are not compressed, so the time to read a cube, preprocess it, and extract the patches is reported instead.
+\paragraph{Encoding time.} The wall-clock time (in seconds) required to compress one cube, not including the loading of the cube, the scoring, and the saving of files. For the SIREN, this is the training of the network, including the PSNR checks every 500 steps. For PCA, this is the projection of the region into the $k$ component scores. The fit of the PCA is done once for all cubes, so its time is reported separately. For JPEG, this is the conversion to 8-bit values and the coding of the 150 bands on one processor core. The JPEG times were measured while the runs for two quality settings were ongoing on the same computer. The original patches are not compressed, so the time to read a cube, pre-process it, and extract the patches is reported instead.
 
 \paragraph{Decoding time.} The wall-clock time (in seconds) required to turn the stored representation back into reflectance values. For the SIREN, this is the forward pass through the network, measured separately for the whole region and for the nine patches only. For PCA, this is the ``inverse transform'' that reconstructs the 150 bands of the region from the scores. The PCA classifier uses the scores directly and does not need this step. For JPEG, this is the decoding of all 150 bands of the region, since the patches are cut only after decoding. The original patches have no decoding step.
