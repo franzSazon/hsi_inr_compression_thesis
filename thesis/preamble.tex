@@ -67,7 +67,7 @@
 %      already adds about 13.7pt above the next line.
 \usepackage{titlesec}
 \setcounter{secnumdepth}{-1}
-\setcounter{tocdepth}{2}
+\setcounter{tocdepth}{4}          % contents page shows heading levels 1 to 4, as in the CSM template
 \titleformat{\chapter}[block]{\normalfont\bfseries\filcenter\setstretch{1.9034}}{}{0pt}{}
 \titlespacing*{\chapter}{0pt}{-27.6pt}{10pt}
 \titleformat{\section}[block]{\normalfont\bfseries\setstretch{1}\raggedright}{}{0pt}{}
@@ -122,11 +122,82 @@
 \crefname{appfigure}{Appendix Figure}{Appendix Figures}
 \newcommand{\appendixnumbering}{%
   \setcounter{table}{0}\setcounter{figure}{0}%
+  \expandafter\def\csname ext@table\endcsname{lat}\expandafter\def\csname ext@figure\endcsname{laf}%
   \renewcommand{\tablename}{Appendix Table}%
   \renewcommand{\figurename}{Appendix Fig.}%
   \renewcommand{\theHtable}{appendix.\arabic{table}}%
   \renewcommand{\theHfigure}{appendix.\arabic{figure}}%
   \crefalias{table}{apptable}\crefalias{figure}{appfigure}}
+
+% ---- front pages: roman number at the bottom center, single spacing of 13.8pt per line ----
+\setlength{\footskip}{20pt}
+\newif\iffrontpages
+\fancyhead[R]{\iffrontpages\else\thepage\fi}
+\fancyfoot[C]{\iffrontpages\thepage\fi}
+\fancypagestyle{plain}{\fancyhf{}\fancyhead[R]{\iffrontpages\else\thepage\fi}\fancyfoot[C]{\iffrontpages\thepage\fi}\renewcommand{\headrulewidth}{0pt}}
+\newcommand{\fillin}[1]{\leavevmode\textcolor{red}{[#1]}}
+\newenvironment{frontblock}{\setstretch{1}\fontsize{12}{13.8}\selectfont\setlength{\parindent}{0pt}\setlength{\parskip}{0pt}\setlength{\topskip}{12pt}\lineskiplimit=-20pt}{\par}
+\newcommand{\frontlines}[2]{\vbox to #1\baselineskip{\hsize=\linewidth\centering\strut #2\strut\par\vfil}\nointerlineskip}
+\newcommand{\frontsignature}[2]{#1\\#2\\\strut\\\rule[-2pt]{120pt}{0.4pt}\\Date\par}
+% Underlined text that can break between words, used for the title in the abstract.
+\newcommand{\underlinewords}[1]{\underlineword#1 \underlinestop}
+\def\underlineword#1 #2{%
+  \sbox0{#1}\leavevmode\rlap{\rule[-2pt]{\wd0}{0.6pt}}\usebox0%
+  \ifx#2\underlinestop\else
+    \leaders\hrule height -1.4pt depth 2pt\hskip\fontdimen2\font plus 2pt minus 1pt\relax
+    \expandafter\underlineword\expandafter#2\fi}
+\def\underlinestop{}
+
+% ---- contents page and lists, from the CSM template ----------------------------------------
+%      No dot leaders. A PAGE column at the right, 28.2pt per row, level 2 to 4 indented by 0.25in each.
+%      The lists have three columns: number, TITLE and PAGE.
+\renewcommand{\contentsname}{TABLE OF CONTENTS}
+\renewcommand{\listtablename}{LIST OF TABLES}
+\renewcommand{\listfigurename}{LIST OF FIGURES}
+\newlength{\listnumwidth}\setlength{\listnumwidth}{67.7pt}
+\newlength{\listpagewidth}
+\newcommand{\listrow}[4]{% indent, font, title, page
+  \par\noindent\hbox to \linewidth{\vrule width 0pt height 16.6pt depth 11.6pt
+    \hskip#1\relax\vtop{\hsize=\dimexpr\linewidth-#1-\listpagewidth-6pt\relax\rightskip=0pt plus 1fil\hyphenpenalty=10000 \exhyphenpenalty=0
+      \noindent\normalfont#2\strut\ignorespaces#3\strut\par\kern7.2pt}%
+    \hfil\hbox to \listpagewidth{\normalfont\hfil#4\hfil}}\par\nointerlineskip}
+\newcommand{\listhead}[1]{% first column of a list, empty for the contents page
+  \par\noindent\hbox to \linewidth{\vrule width 0pt height 16.6pt depth 11.6pt\bfseries
+    \ifx\relax#1\relax\hfil\else\vtop{\hsize=\listnumwidth\centering\noindent\strut#1\strut\par\kern7.2pt}\hfil TITLE\hfil\fi
+    \hbox to \listpagewidth{\hfil PAGE\hfil}}\par\nointerlineskip}
+\makeatletter
+\newcommand{\listnumberline}[1]{\hskip-\listnumwidth\hbox to \listnumwidth{\hfil#1\hfil}\ignorespaces}
+\newcommand{\listlike}[4]{% heading, file extension, first column, page column width
+  \chapter*{#1}%
+  \begingroup
+    \setstretch{1}\fontsize{12}{13.8}\selectfont\setlength{\parskip}{0pt}\setlength{\listpagewidth}{#4}%
+    \let\addvspace\@gobble
+    \def\l@chapter{\listrow{0pt}{\bfseries}}%
+    \def\l@section{\listrow{18pt}{}}%
+    \def\l@subsection{\listrow{36pt}{}}%
+    \def\l@paragraph{\listrow{54pt}{}}%
+    \def\l@table{\listrow{\listnumwidth}{}}\let\l@figure\l@table\let\l@appendix\l@table
+    \let\numberline\listnumberline
+    \let\listcontentsline\contentsline
+    \def\contentsline##1##2##3##4{% level 4 headings lose their final period
+      \ifnum\pdfstrcmp{##1}{paragraph}=0 \listcontentsline{##1}{\dropperiod##2\relax.\relax\dropperiodend}{##3}{##4}%
+      \else\listcontentsline{##1}{##2}{##3}{##4}\fi}%
+    \vspace*{-2pt}\listhead{#3}%
+    \@starttoc{#2}%
+  \endgroup}
+\def\dropperiod#1.\relax#2\dropperiodend{#1}
+\renewcommand{\tableofcontents}{\listlike{\contentsname}{toc}{}{48pt}}
+\renewcommand{\listoftables}{\listlike{\listtablename}{lot}{TABLE}{58.5pt}}
+\renewcommand{\listoffigures}{\listlike{\listfigurename}{lof}{FIGURE}{58.5pt}}
+\newcommand{\listofappendices}{\listlike{LIST OF APPENDICES}{loa}{APPENDIX}{58.5pt}}
+\newcommand{\listofappendixtables}{\listlike{LIST OF APPENDIX TABLES}{lat}{APPENDIX TABLE}{58.5pt}}
+\newcommand{\listofappendixfigures}{\listlike{LIST OF APPENDIX FIGURES}{laf}{APPENDIX FIGURE}{58.5pt}}
+% Heading of one appendix. It goes to the list of appendices and not to the contents page.
+\newcounter{appendixnumber}
+\newcommand{\appendixsection}[1]{\refstepcounter{appendixnumber}%
+  \section*{Appendix \theappendixnumber. #1}%
+  \addcontentsline{loa}{appendix}{\protect\numberline{\theappendixnumber}#1.}}
+\makeatother
 
 % ---- project macros (add your notation here) ---------------------------------
 % \newcommand{\Hcube}{\mathcal{X}}

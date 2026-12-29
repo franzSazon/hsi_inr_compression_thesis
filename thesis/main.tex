@@ -7,14 +7,18 @@
 \begin{document}
 
 \pagenumbering{roman}
-\input{frontmatter/titlepage}
-\singlespacing
+\frontpagestrue
+\input{frontmatter/frontpages}
 \tableofcontents
 \listoftables
 \listoffigures
-\doublespacing
+\listofappendices
+\listofappendixtables
+\listofappendixfigures
+\input{frontmatter/abstract}
 
 \clearpage
+\frontpagesfalse
 \pagenumbering{arabic}
 \setcounter{page}{1}
 
