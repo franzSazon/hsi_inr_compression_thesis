@@ -1,0 +1,44 @@
+---
+config:
+  theme: base
+  themeCSS: ".nodeLabel p, .cluster-label p { line-height: 1.2; }"
+  flowchart:
+    curve: linear
+    nodeSpacing: 14
+    rankSpacing: 22
+    padding: 8
+    subGraphTitleMargin:
+      top: 8
+      bottom: 32
+  themeVariables:
+    fontFamily: "Times New Roman, Liberation Serif, serif"
+    fontSize: 16px
+    primaryColor: "#ffffff"
+    primaryBorderColor: "#000000"
+    primaryTextColor: "#000000"
+    lineColor: "#000000"
+    clusterBkg: "#ffffff"
+    clusterBorder: "#000000"
+    titleColor: "#000000"
+---
+flowchart TB
+    start(["&emsp;Start&emsp;"]) --> req[Requirement Phase]
+    req --> data[Dataset Acquisition]
+    data --> impl[Implementation Phase]
+    impl --> fid[Fidelity Evaluation]
+    fid --> prep
+    subgraph prep["<div style='text-align:center;line-height:1.2'><b>Patch Extraction, Dimensionality Reduction,<br/>and Compression</b></div>"]
+        direction LR
+        raw["<div style='width:124px;line-height:1.2'>Original Patches<br/>(Raw)</div>"] ~~~ pca["<div style='width:124px;line-height:1.2'>PCA<br/>Reduction</div>"]
+        jpeg["<div style='width:124px;line-height:1.2'>JPEG<br/>Compression</div>"] ~~~ inr["<div style='width:124px;line-height:1.2'>INR Compression<br/>(SIREN)</div>"]
+    end
+    prep --> cls[Image Classification]
+    cls --> perf["Performance Evaluation and<br/>Comparison of Results"]
+    perf --> stop(["&emsp;&thinsp;End&thinsp;&emsp;"])
+
+    classDef box stroke-width:2px
+    classDef inner stroke-width:1px
+    class start,req,data,impl,fid,cls,perf,stop box
+    class raw,pca,jpeg,inr inner
+    style prep stroke-width:2px
+    linkStyle default stroke-width:1.5px

@@ -1,0 +1,62 @@
+% Figure 5: INR compression framework. Images are in figure5_parts, from cube pap055_d1_s2.
+% Build: pdflatex figure5_inr_compression_framework.tex, then export the PDF as PNG at 600 dpi.
+\documentclass[12pt,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc}
+\begin{document}
+\begin{tikzpicture}[
+  lab/.style={align=center,font=\large},
+  flow/.style={line width=0.9pt,-{Triangle[length=8pt,width=7pt]}},
+  unit/.style={circle,draw,fill=white,line width=0.7pt,minimum size=0.62cm,inner sep=0pt},
+  wire/.style={line width=0.4pt}]
+
+% data cube: \cube{x}{y}{size}{depth}{image}. The depth is the spectral axis, 470 to 900 nm.
+\newcommand{\strip}[7]{% size, depth, x, y, from, to, colour
+  \fill[#7] ({#3+#5*#2},{#4+#1+#5*#2}) -- ({#3+#1+#5*#2},{#4+#1+#5*#2}) -- ({#3+#1+#6*#2},{#4+#1+#6*#2}) -- ({#3+#6*#2},{#4+#1+#6*#2}) -- cycle;
+  \fill[#7!88!black] ({#3+#1+#5*#2},{#4+#5*#2}) -- ({#3+#1+#5*#2},{#4+#1+#5*#2}) -- ({#3+#1+#6*#2},{#4+#1+#6*#2}) -- ({#3+#1+#6*#2},{#4+#6*#2}) -- cycle;}
+\definecolor{c1}{RGB}{58,92,190}\definecolor{c2}{RGB}{62,150,190}\definecolor{c3}{RGB}{84,170,110}
+\definecolor{c4}{RGB}{160,190,80}\definecolor{c5}{RGB}{226,190,72}\definecolor{c6}{RGB}{222,140,66}
+\definecolor{c7}{RGB}{200,84,62}\definecolor{c8}{RGB}{158,52,54}\definecolor{c9}{RGB}{118,38,48}\definecolor{c10}{RGB}{84,28,40}
+\newcommand{\cube}[5]{
+  \foreach \k in {1,...,10} {\strip{#3}{#4}{#1}{#2}{(\k-1)/10}{\k/10}{c\k}}
+  \node[inner sep=0pt,anchor=south west] at (#1,#2) {\includegraphics[width=#3cm,height=#3cm]{figure5_parts/#5}};
+  \draw[line width=0.6pt] (#1,#2) rectangle +(#3,#3);
+  \draw[line width=0.6pt] (#1,{#2+#3}) -- +(#4,#4) -- +({#3+#4},#4) -- ({#1+#3},{#2+#3});
+  \draw[line width=0.6pt] ({#1+#3+#4},{#2+#3+#4}) -- +(0,-#3) -- ({#1+#3},#2);}
+
+% 1. encoding
+\node[lab] at (4.7,2.85) {\textbf{1. Encoding}};
+\cube{0.35}{-1.35}{2.3}{0.6}{raw.png}
+\node[lab] at (1.8,-2.35) {Region of the\\HSI Cube};
+\draw[flow] (3.5,0) -- node[above=5pt,lab] {Training} (5.7,0);
+\foreach \i in {-1,1} \foreach \j in {-1.5,-0.5,0.5,1.5} \draw[wire] (6.3,\i*0.5) -- (7.4,\j);
+\foreach \i in {-1.5,-0.5,0.5,1.5} \foreach \j in {-1,0,1} \draw[wire] (7.4,\i) -- (8.5,\j);
+\foreach \i in {-1,1} \node[unit] at (6.3,\i*0.5) {};
+\foreach \j in {-1.5,-0.5,0.5,1.5} {\node[unit] at (7.4,\j) {};
+  \draw[line width=0.6pt] plot[domain=-0.19:0.19,samples=30,smooth] ({7.4+\x},{\j-0.13*sin(\x*947)});}
+\foreach \j in {-1,0,1} \node[unit] at (8.5,\j) {};
+\node[lab] at (7.4,-2.2) {SIREN MLP};
+
+% 2. compression
+\node[lab] at (11.9,2.85) {\textbf{2. Compression}};
+\draw[flow] (9.1,0) -- node[above=5pt,lab] {Quantization} node[below=5pt,lab] {FP32 to FP16} (12.3,0);
+\node[inner sep=0pt] at (13.65,0) {\includegraphics[width=2.1cm,height=2.1cm,interpolate=false]{figure5_parts/weights.png}};
+\foreach \k in {0,...,7} {\draw[line width=0.4pt] ({12.6+\k*0.3},-1.05) -- +(0,2.1); \draw[line width=0.4pt] (12.6,{-1.05+\k*0.3}) -- +(2.1,0);}
+\node[lab] at (13.65,-1.95) {Stored\\Weights ($\Theta$)};
+
+% 3. decoding
+\node[lab] at (19.1,5.95) {\textbf{3. Decoding}};
+\draw[line width=0.9pt] (15,0) -- (15.6,0);
+\draw[flow] (15.6,0) |- (19.4,2.9);
+\draw[flow] (15.6,0) |- (19.4,-2.7);
+\node[lab] at (17.4,4.05) {Query the\\Full Region\\($1024 \times 1024$)};
+\node[lab] at (17.4,-1.55) {Query the\\Nine Patches\\($32 \times 32$)};
+\cube{19.7}{2.0}{2.3}{0.6}{decoded.png}
+\node[lab] at (21.25,0.95) {Global Reconstruction\\(Fidelity Evaluation)};
+\foreach \n/\c/\r in {1/0/0,2/1/0,3/2/0,4/0/1,5/1/1,6/2/1,7/0/2,8/1/2,9/2/2} {\cube{19.7+\c*1.12}{-1.95-\r*1.12}{0.7}{0.22}{patch\n.png}}
+\node[lab] at (21.25,-5.2) {Direct Patch Synthesis\\(Classification)};
+\end{tikzpicture}
+\end{document}
