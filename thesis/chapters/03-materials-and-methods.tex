@@ -3,9 +3,9 @@
 
 This chapter of the study details the research methods and experimental framework used to evaluate the efficacy of INRs for hyperspectral image compression. The study follows a quantitative experimental design, with the phases shown in \cref{fig:methodology-flowchart}.
 
-\figureslot[b][0.72]{fig:methodology-flowchart}{figure1_methodology_flowchart}{Flowchart of the methodology of the study}
+\figureslot[b][0.72]{fig:methodology-flowchart}{figure1_methodology_flowchart}{Flowchart of the methodology of the study.}
 
-\figureslot{fig:implementation-flowchart}{figure2_implementation_flowchart}{Flowchart of the implementation phase of the study}
+\figureslot{fig:implementation-flowchart}{figure2_implementation_flowchart}{Flowchart of the implementation phase of the study.}
 
 \section{Requirement Phase}
 
@@ -31,9 +31,9 @@ The initial step involved loading the raw hyperspectral data cubes into the expe
 
 \paragraph{Region of interest and patches.} A fixed region of $1024 \times 1024$ pixels was cut from every cube, starting at column 470 and row 32 of the $2048 \times 1088$ image. Nine patches of $32 \times 32$ pixels were defined inside this region as a three by three grid, with 256 pixels between the corners of neighboring patches. The region size and patch layout follow \citet{garillos2021}, as shown in \cref{fig:papaya-hsi-sample}. The positions are the same for every cube and every compression method, so all methods are compared on the same locations.
 
-\paragraph{Grid Generation.} A 2D coordinate grid $U$ was generated for the region of interest, where $U = \{(x,y) \mid 1 \le x \le W, 1 \le y \le H\}$ and $W = H = 1024$. These integer pixel locations were then normalized to the domain $[-1, 1] \times [-1, 1]$ to ensure stable gradient propagation within the SIREN network.
+\paragraph{Grid generation.} A 2D coordinate grid $U$ was generated for the region of interest, where $U = \{(x,y) \mid 1 \le x \le W, 1 \le y \le H\}$ and $W = H = 1024$. These integer pixel locations were then normalized to the domain $[-1, 1] \times [-1, 1]$ to ensure stable gradient propagation within the SIREN network.
 
-\paragraph{Tensor Flattening.} The region of each cube, $\mathbf{I} \in \mathbb{R}^{W \times H \times C}$ with $C=150$, was reshaped into a set of training pairs. Each pair consists of a 2D spatial coordinate $(x, y)$ as the input and the corresponding $C$-dimensional spectral signature vector $\mathbf{s} \in \mathbb{R}^{150}$ as the ground truth target. Only valid pixels, as defined below, were used.
+\paragraph{Tensor flattening.} The region of each cube, $\mathbf{I} \in \mathbb{R}^{W \times H \times C}$ with $C=150$, was reshaped into a set of training pairs. Each pair consists of a 2D spatial coordinate $(x, y)$ as the input and the corresponding $C$-dimensional spectral signature vector $\mathbf{s} \in \mathbb{R}^{150}$ as the ground truth target. Only valid pixels, as defined below, were used.
 
 \paragraph{Invalid pixels and value range.} A pixel was treated as invalid if any of its 150 bands held a missing or extremely large value. Invalid pixels were set to zero and left out of the SIREN training, the PCA fit, and the fidelity scores. None of the nine patches of any cube contained an invalid pixel. The reflectance values were clipped to the range $[0, 1]$, with no rescaling per cube or per band. For the SIREN only, the clipped values were scaled to $[-1, 1]$ as training targets, and the decoded values were scaled back and clipped to $[0, 1]$.
 
@@ -88,9 +88,9 @@ Once the SIREN network was trained, the learned parameters ($\Theta$) served as 
 
 The decoding phase uses the ability of the INR framework to be queried at selected positions. Because the SIREN architecture models the hyperspectral data as a function $f_\Theta(x,y)$ of the pixel position, reconstruction was performed in two distinct modes depending on the evaluation objective, as shown in \cref{fig:inr-compression-framework}:
 
-\paragraph{Global Reconstruction.} This reconstruction was done to assess the compression quality. A query grid covering all coordinates of the region of interest ($1024 \times 1024$) was passed to the network, generating a $1024 \times 1024 \times 150$ data cube at the original pixel positions. This reconstruction is necessary to perform pixel-to-pixel comparisons against the preprocessed region of the original cube using the metrics discussed in the next section.
+\paragraph{Global reconstruction.} This reconstruction was done to assess the compression quality. A query grid covering all coordinates of the region of interest ($1024 \times 1024$) was passed to the network, generating a $1024 \times 1024 \times 150$ data cube at the original pixel positions. This reconstruction is necessary to perform pixel-to-pixel comparisons against the preprocessed region of the original cube using the metrics discussed in the next section.
 
-\paragraph{Direct Patch Synthesis.} This reconstruction was done for downstream classification. Instead of decoding the whole region, coordinate grids corresponding only to the nine $32 \times 32$ patches were generated, and the network performed a forward pass to predict spectral values only for these locations. The decoded patches keep all 150 bands, so this reduces the data that must be stored and decoded, not the number of spectral dimensions given to the classifier. The directly decoded patches were compared with the same pixels of the global reconstruction to check that both give the same values. These patches were used to assess whether INR-based compression maintains the spatial-spectral information required for classification.
+\paragraph{Direct patch synthesis.} This reconstruction was done for downstream classification. Instead of decoding the whole region, coordinate grids corresponding only to the nine $32 \times 32$ patches were generated, and the network performed a forward pass to predict spectral values only for these locations. The decoded patches keep all 150 bands, so this reduces the data that must be stored and decoded, not the number of spectral dimensions given to the classifier. The directly decoded patches were compared with the same pixels of the global reconstruction to check that both give the same values. These patches were used to assess whether INR-based compression maintains the spatial-spectral information required for classification.
 
 \figureslot{fig:inr-compression-framework}{figure5_inr_compression_framework}{INR-Compression framework diagram.}
 
@@ -98,7 +98,7 @@ The decoding phase uses the ability of the INR framework to be queried at select
 
 To assess the quality of the compression, the reconstructed hyperspectral data was evaluated against the preprocessed original data using three quantitative metrics. These metrics were selected to measure fidelity across three distinct dimensions: pixel-wise intensity accuracy, spatial structural integrity, and spectral shape preservation. Each metric was computed per cube on the valid pixels only, once for the whole region of interest and once for the nine patches, and then averaged over the 512 cubes. The SIREN, PCA, and JPEG reconstructions were scored in the same way.
 
-\paragraph{Peak Signal-to-Noise Ratio (PSNR).} To quantify the pixel-wise reconstruction error, the Peak Signal-to-Noise Ratio (PSNR) is employed. As utilized by \citet{rezasoltani2023} in their baseline study, PSNR measures the ratio between the maximum possible power of a signal and the power of the corrupting noise (reconstruction error). It is defined as:
+\paragraph{Peak signal-to-noise ratio (PSNR).} To quantify the pixel-wise reconstruction error, the Peak Signal-to-Noise Ratio (PSNR) is employed. As utilized by \citet{rezasoltani2023} in their baseline study, PSNR measures the ratio between the maximum possible power of a signal and the power of the corrupting noise (reconstruction error). It is defined as:
 
 \begin{equation}
   \label{eq:psnr}
@@ -115,7 +115,7 @@ $\mathrm{MSE}$: the Mean Squared Error between the original data $I$ and the rec
 
 A higher PSNR value indicates a lower reconstruction error and higher image quality.
 
-\paragraph{Structural Similarity Index (SSIM).} While PSNR measures absolute errors, it does not necessarily correlate with perceived structural quality. To address this limitation of the metric, the Structural Similarity Index (SSIM) was used to evaluate the degradation of structural information (e.g., edges and textures). Originally proposed by \citet{wang2004} and reviewed as a standard HSI metric by \citet{dua2020}, SSIM compares the luminance ($l$), contrast ($c$), and structure ($s$) of two image windows $x$ and $y$. It was computed for each band with an $11 \times 11$ Gaussian window with a standard deviation of 1.5, using only windows with no invalid pixel, and averaged over all windows and bands:
+\paragraph{Structural similarity index (SSIM).} While PSNR measures absolute errors, it does not necessarily correlate with perceived structural quality. To address this limitation of the metric, the Structural Similarity Index (SSIM) was used to evaluate the degradation of structural information (e.g., edges and textures). Originally proposed by \citet{wang2004} and reviewed as a standard HSI metric by \citet{dua2020}, SSIM compares the luminance ($l$), contrast ($c$), and structure ($s$) of two image windows $x$ and $y$. It was computed for each band with an $11 \times 11$ Gaussian window with a standard deviation of 1.5, using only windows with no invalid pixel, and averaged over all windows and bands:
 
 \begin{equation}
   \label{eq:ssim}
@@ -134,7 +134,7 @@ $\sigma_{xy}$: the local covariance; and
 $C_1, C_2$: constants to stabilize the division, set to $0.01^2$ and $0.03^2$.
 \end{quote}
 
-\paragraph{Spectral Angle Mapper (SAM).} The third metric is the Spectral Angle Mapper (SAM). Unlike PSNR, which measures the error of individual values, and SSIM, which compares local windows within a band, SAM measures the fidelity of the spectral signature vector at each pixel. As defined by \citet{kruse1993} and emphasized in HSI processing reviews by \citet{ghamisi2017}, SAM calculates the angle $\theta$ between the ground-truth spectral vector $\mathbf{t}$ and the reconstructed spectral vector $\mathbf{r}$. The angle was averaged over the valid pixels and is reported in radians, where a lower value means a closer spectral shape:
+\paragraph{Spectral angle mapper (SAM).} The third metric is the Spectral Angle Mapper (SAM). Unlike PSNR, which measures the error of individual values, and SSIM, which compares local windows within a band, SAM measures the fidelity of the spectral signature vector at each pixel. As defined by \citet{kruse1993} and emphasized in HSI processing reviews by \citet{ghamisi2017}, SAM calculates the angle $\theta$ between the ground-truth spectral vector $\mathbf{t}$ and the reconstructed spectral vector $\mathbf{r}$. The angle was averaged over the valid pixels and is reported in radians, where a lower value means a closer spectral shape:
 
 \begin{equation}
   \label{eq:sam}
@@ -181,7 +181,7 @@ As noted by \citet{garillos2021}, AlexNet has only eight layers, which makes it 
 
 The final phase of the study involved a quantitative assessment of the proposed framework. To determine whether the INR-based compression is a viable alternative to traditional methods, the experimental results were evaluated across two distinct dimensions: Classification Performance and Computational Efficiency. This comparative analysis measured the proposed INR framework against the PCA baseline, the JPEG compression, and the original patches to describe the trade-offs between storage compactness, reconstruction fidelity, and downstream usability. The classification metrics are reported as the mean and standard deviation over the ten seeds.
 
-\paragraph{Overall Accuracy (OA).} Defined as the ratio of correctly classified samples to the total number of samples. While intuitive, \citet{tharwat2021} notes that accuracy can be misleading for imbalanced datasets, necessitating the use of additional metrics.
+\paragraph{Overall accuracy (OA).} Defined as the ratio of correctly classified samples to the total number of samples. While intuitive, \citet{tharwat2021} notes that accuracy can be misleading for imbalanced datasets, necessitating the use of additional metrics.
 
 \begin{equation}
   \label{eq:accuracy}
@@ -190,28 +190,28 @@ The final phase of the study involved a quantitative assessment of the proposed 
 
 where $\mathrm{TP}_m$ is the number of correctly classified samples of stage $m$ and $N$ is the total number of samples.
 
-\paragraph{Precision (Positive Predictive Value).} This metric measures the proportion of positive identifications that were actually correct. Precision, recall, and the F1-score were computed for each maturity stage, with that stage as the positive class and all others as the negative class, and then averaged over the six stages with equal weight.
+\paragraph{Precision (positive predictive value).} This metric measures the proportion of positive identifications that were actually correct. Precision, recall, and the F1-score were computed for each maturity stage, with that stage as the positive class and all others as the negative class, and then averaged over the six stages with equal weight.
 
 \begin{equation}
   \label{eq:precision}
   \mathrm{Precision} = \frac{\mathrm{TP}}{\mathrm{TP} + \mathrm{FP}}
 \end{equation}
 
-\paragraph{Recall (Sensitivity).} Also known as the True Positive Rate (TPR), recall measures the proportion of actual positives that were identified correctly. As emphasized by \citet{tharwat2021}, this metric is critical for minimizing false negatives (missed detections).
+\paragraph{Recall (sensitivity).} Also known as the True Positive Rate (TPR), recall measures the proportion of actual positives that were identified correctly. As emphasized by \citet{tharwat2021}, this metric is critical for minimizing false negatives (missed detections).
 
 \begin{equation}
   \label{eq:recall}
   \mathrm{Recall} = \frac{\mathrm{TP}}{\mathrm{TP} + \mathrm{FN}}
 \end{equation}
 
-\paragraph{F1-Score.} This metric represents the harmonic mean of precision and recall. Unlike accuracy, which can be biased in datasets with uneven class distributions, the F1-score provides a single metric that balances both false positives and false negatives. A high F1-score indicates that the classifier successfully balances precision and recall \citep{tharwat2021}. The mean of the six F1-scores, or macro F1-score, is the main classification metric of this study.
+\paragraph{F1-score.} This metric represents the harmonic mean of precision and recall. Unlike accuracy, which can be biased in datasets with uneven class distributions, the F1-score provides a single metric that balances both false positives and false negatives. A high F1-score indicates that the classifier successfully balances precision and recall \citep{tharwat2021}. The mean of the six F1-scores, or macro F1-score, is the main classification metric of this study.
 
 \begin{equation}
   \label{eq:f1}
   \mathrm{F1} = 2 \cdot \frac{\mathrm{Precision} \cdot \mathrm{Recall}}{\mathrm{Precision} + \mathrm{Recall}}
 \end{equation}
 
-\paragraph{Receiver Operating Characteristic - Area Under Curve (ROC-AUC).} To evaluate the discriminative ability of the classifier across different decision thresholds, the ROC-AUC score is utilized. The ROC curve plots the True Positive Rate against the False Positive Rate ($\mathrm{FPR} = 1 - \mathrm{Specificity}$) at various threshold settings \citep{tharwat2021}. Since this is a multi-class problem (MS1--MS6), the AUC is calculated using a One-vs-Rest (OvR) strategy. For each maturity stage, the class is treated as ``positive'' while all other stages are treated as ``negative.'' The final AUC score is reported as the macro-average across all six classes, providing a scalar value representing the model's aggregate discriminative capability independent of specific decision thresholds \citep{tharwat2021}.
+\paragraph{Receiver operating characteristic - area under curve (ROC-AUC).} To evaluate the discriminative ability of the classifier across different decision thresholds, the ROC-AUC score is utilized. The ROC curve plots the True Positive Rate against the False Positive Rate ($\mathrm{FPR} = 1 - \mathrm{Specificity}$) at various threshold settings \citep{tharwat2021}. Since this is a multi-class problem (MS1--MS6), the AUC is calculated using a One-vs-Rest (OvR) strategy. For each maturity stage, the class is treated as ``positive'' while all other stages are treated as ``negative.'' The final AUC score is reported as the macro-average across all six classes, providing a scalar value representing the model's aggregate discriminative capability independent of specific decision thresholds \citep{tharwat2021}.
 
 \paragraph{Additional measures.} Three more measures were recorded. Top-2 accuracy is the share of samples whose true stage is among the two stages with the highest predicted probabilities. The F1-score of each maturity stage shows which stages are harder to classify. Confusion matrices show which stages are mistaken for one another, and were summed over the ten seeds for each dataset.
 
@@ -219,11 +219,11 @@ where $\mathrm{TP}_m$ is the number of correctly classified samples of stage $m$
 
 \paragraph{Statistical comparison.} The Friedman test \citep{friedman1937} was used to check whether the macro F1-scores per cube on the test set differ among the four datasets. This test was chosen because the scores of the four datasets are not independent samples, since every run is scored on the same test cubes, and runs with the same seed use the same order of training patches. Each of the ten seeds was therefore treated as a block. If the test was significant at the 0.05 level, every pair of datasets was compared with the Wilcoxon signed-rank test \citep{wilcoxon1945}, as suggested by \citet{benavoli2016}, using the Holm correction for multiple comparisons \citep{holm1979}. All seeds share one fixed split, so the tests cover the variation from the random start of the training and not the variation between fruits.
 
-\subsection{Computational Efficiency Metrics}
+\subsection{Computational efficiency metrics}
 
 To evaluate practical feasibility, computational efficiency metrics were recorded for the proposed INR framework, the PCA baseline, the JPEG compression, and the original patches. This assessment aims to quantify the trade-offs of the ``slow encoding, fast decoding'' nature of INRs relative to the costs of the other methods. The training time and the peak GPU memory of the classifier were also recorded for each dataset. The following specific metrics were recorded:
 
-\paragraph{Compression Ratio (CR).} The ratio of the uncompressed data size to the compressed data size.
+\paragraph{Compression ratio (CR).} The ratio of the uncompressed data size to the compressed data size.
 
 \begin{equation}
   \label{eq:cr}
@@ -232,6 +232,6 @@ To evaluate practical feasibility, computational efficiency metrics were recorde
 
 The original region is the $1024 \times 1024 \times 150$ region of interest stored as 32-bit values, not the full file of the cube. The stored representation is the FP16 weights for the SIREN, the 150 image files for JPEG, and the $k$ scores of every pixel of the region as 32-bit values for PCA. The PCA components are shared by all cubes and are not counted in the ratio. The map of valid pixels is also not counted for any method. The methods were not matched on stored size, so their fidelity and classification scores are not compared at equal storage.
 
-\paragraph{Encoding Time.} The wall-clock time (in seconds) required to compress one cube, not including the loading of the cube, the scoring, and the saving of files. For the SIREN, this is the training of the network, including the PSNR checks every 500 steps. For PCA, this is the projection of the region into the $k$ component scores. The fit of the PCA is done once for all cubes, so its time is reported separately. For JPEG, this is the conversion to 8-bit values and the coding of the 150 bands on one processor core. The JPEG times were measured while the runs for two quality settings were ongoing on the same computer. The original patches are not compressed, so the time to read a cube, preprocess it, and extract the patches is reported instead.
+\paragraph{Encoding time.} The wall-clock time (in seconds) required to compress one cube, not including the loading of the cube, the scoring, and the saving of files. For the SIREN, this is the training of the network, including the PSNR checks every 500 steps. For PCA, this is the projection of the region into the $k$ component scores. The fit of the PCA is done once for all cubes, so its time is reported separately. For JPEG, this is the conversion to 8-bit values and the coding of the 150 bands on one processor core. The JPEG times were measured while the runs for two quality settings were ongoing on the same computer. The original patches are not compressed, so the time to read a cube, preprocess it, and extract the patches is reported instead.
 
-\paragraph{Decoding Time.} The wall-clock time (in seconds) required to turn the stored representation back into reflectance values. For the SIREN, this is the forward pass through the network, measured separately for the whole region and for the nine patches only. For PCA, this is the ``inverse transform'' that reconstructs the 150 bands of the region from the scores. The PCA classifier uses the scores directly and does not need this step. For JPEG, this is the decoding of all 150 bands of the region, since the patches are cut only after decoding. The original patches have no decoding step.
+\paragraph{Decoding time.} The wall-clock time (in seconds) required to turn the stored representation back into reflectance values. For the SIREN, this is the forward pass through the network, measured separately for the whole region and for the nine patches only. For PCA, this is the ``inverse transform'' that reconstructs the 150 bands of the region from the scores. The PCA classifier uses the scores directly and does not need this step. For JPEG, this is the decoding of all 150 bands of the region, since the patches are cut only after decoding. The original patches have no decoding step.
