@@ -1,0 +1,42 @@
+---
+config:
+  theme: base
+  themeCSS: ".nodeLabel p, .cluster-label p { line-height: 1.2; }"
+  flowchart:
+    curve: linear
+    nodeSpacing: 14
+    rankSpacing: 22
+    padding: 8
+    subGraphTitleMargin:
+      top: 8
+      bottom: 12
+  themeVariables:
+    fontFamily: "Times New Roman, Liberation Serif, serif"
+    fontSize: 16px
+    primaryColor: "#ffffff"
+    primaryBorderColor: "#000000"
+    primaryTextColor: "#000000"
+    lineColor: "#000000"
+    clusterBkg: "#ffffff"
+    clusterBorder: "#000000"
+    titleColor: "#000000"
+---
+flowchart TB
+    start(["Start of the<br/>&ensp;Implementation Phase&ensp;"]) --> load[Load the HSI Cubes]
+    load --> prep["Preprocessing: Crop the<br/>Region and Clip the Values"]
+    prep --> build["Construct the SIREN MLP"]
+    build --> enc["Encoding: Train One SIREN<br/>MLP for Each Cube"]
+    enc --> comp["Compression: Quantize Model<br/>Weights to FP16"]
+    comp --> dec
+    subgraph dec["<b>Decoding: Reconstruct from the FP16 Weights</b>"]
+        direction LR
+        roi["<div style='width:124px;line-height:1.2'>Global<br/>Reconstruction</div>"] ~~~ patch["<div style='width:124px;line-height:1.2'>Direct Patch<br/>Synthesis</div>"]
+    end
+    dec --> stop(["&emsp;&thinsp;End&thinsp;&emsp;"])
+
+    classDef box stroke-width:2px
+    classDef inner stroke-width:1px
+    class start,load,prep,build,enc,comp,stop box
+    class roi,patch inner
+    style dec stroke-width:2px
+    linkStyle default stroke-width:1.5px

@@ -1,0 +1,83 @@
+% Figure 6: MD-AlexNet as used in this study (src/md_alexnet.py), based on Garillos-Manliguez and Chiang (2021).
+% The front of the input is a real patch, from figure5_parts.
+% Build: pdflatex figure6_alexnet_architecture.tex, then export the PDF as PNG at 500 dpi.
+\documentclass[12pt,border=4pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,calc}
+\begin{document}
+\begin{tikzpicture}[
+  lab/.style={align=center,font=\large},
+  flow/.style={line width=0.9pt,-{Triangle[length=8pt,width=7pt]}},
+  note/.style={line width=0.5pt,-{Triangle[length=4pt,width=3.5pt]}},
+  edge/.style={line width=0.6pt,line join=round},
+  kern/.style={line width=0.5pt,dash pattern=on 2.5pt off 2pt}]
+\definecolor{c1}{RGB}{58,92,190}\definecolor{c2}{RGB}{62,150,190}\definecolor{c3}{RGB}{84,170,110}
+\definecolor{c4}{RGB}{160,190,80}\definecolor{c5}{RGB}{226,190,72}\definecolor{c6}{RGB}{222,140,66}
+\definecolor{c7}{RGB}{200,84,62}\definecolor{c8}{RGB}{158,52,54}\definecolor{c9}{RGB}{118,38,48}\definecolor{c10}{RGB}{84,28,40}
+
+% \block{centre x}{size}{depth}{front}{top}{side}: front face centred on y=0, channels go up and to the left
+\newcommand{\block}[6]{
+  \draw[edge,fill=#5] ({#1-#2/2},{#2/2}) -- ({#1+#2/2},{#2/2}) -- ({#1+#2/2-0.8*#3},{#2/2+#3}) -- ({#1-#2/2-0.8*#3},{#2/2+#3}) -- cycle;
+  \draw[edge,fill=#6] ({#1-#2/2},{-#2/2}) -- ({#1-#2/2},{#2/2}) -- ({#1-#2/2-0.8*#3},{#2/2+#3}) -- ({#1-#2/2-0.8*#3},{-#2/2+#3}) -- cycle;
+  \draw[edge,fill=#4] ({#1-#2/2},{-#2/2}) rectangle ({#1+#2/2},{#2/2});}
+% \pool{x}: thin slab
+\newcommand{\pool}[1]{
+  \draw[edge,fill=black!4] (#1,-1.35) -- (#1,1.15) -- ({#1-0.8*2.9},4.05) -- ({#1-0.8*2.9},1.55) -- cycle;
+  \draw[edge,fill=white] (#1,1.15) -- ({#1+0.22},1.15) -- ({#1+0.22-0.8*2.9},4.05) -- ({#1-0.8*2.9},4.05) -- cycle;
+  \draw[edge,fill=black!10] (#1,-1.35) rectangle ({#1+0.22},1.15);}
+\newcommand{\conv}[3]{\block{#1}{#2}{#3}{black!22}{black!12}{black!32}}
+% \kernel{centre x}{size}{next x}: window on the front face, projected to one point of the next layer
+\newcommand{\kernel}[3]{
+  \draw[edge,fill=black!50] ({#1-#2/2},{-#2/2}) rectangle ({#1+#2/2},{#2/2});
+  \foreach \sx in {-1,1} \foreach \sy in {-1,1} \draw[kern] ({#1+\sx*#2/2},{\sy*#2/2}) -- (#3,0);}
+
+% input
+\foreach \k in {10,...,1} {
+  \pgfmathsetmacro\p{2.9*(\k-1)/10}\pgfmathsetmacro\q{2.9*\k/10}
+  \fill[c\k] ({-0.85-0.8*\p},{0.85+\p}) -- ({0.85-0.8*\p},{0.85+\p}) -- ({0.85-0.8*\q},{0.85+\q}) -- ({-0.85-0.8*\q},{0.85+\q}) -- cycle;
+  \fill[c\k!88!black] ({-0.85-0.8*\p},{-0.85+\p}) -- ({-0.85-0.8*\p},{0.85+\p}) -- ({-0.85-0.8*\q},{0.85+\q}) -- ({-0.85-0.8*\q},{-0.85+\q}) -- cycle;}
+\node[inner sep=0pt] at (0,0) {\includegraphics[width=1.7cm,height=1.7cm]{figure5_parts/patch1.png}};
+\draw[edge] (-0.85,-0.85) rectangle (0.85,0.85);
+\draw[edge] (-0.85,0.85) -- ++(-2.32,2.9) -- ++(1.7,0) -- (0.85,0.85);
+\draw[edge] (-3.17,3.75) -- ++(0,-1.7) -- (-0.85,-0.85);
+
+% slabs first, layers on top
+\pool{5.0}\pool{8.5}\pool{18.2}
+\conv{3.5}{1.5}{1.5}\conv{7.2}{1.15}{2.5}\conv{10.6}{0.95}{3.0}\conv{13.8}{0.8}{3.0}\conv{17.0}{0.6}{2.5}
+\draw[edge,fill=white,fill opacity=0.45] (-0.55,-0.25) rectangle (0.05,0.35);
+\foreach \sx/\sy in {-0.55/-0.25,-0.55/0.35,0.05/-0.25,0.05/0.35} \draw[kern] (\sx,\sy) -- (3.5,0);
+\kernel{3.5}{0.7}{7.2}\kernel{7.2}{0.55}{10.6}\kernel{10.6}{0.45}{13.8}\kernel{13.8}{0.4}{17.0}
+
+% labels
+\node[lab,anchor=north] at (0,-1.65) {\textbf{Input Patch}\\$32\times32\times150$\\{\normalsize($k$ channels for PCA)}};
+\foreach \x/\n/\o/\s in {3.7/1/{15\times15\times48}/{48, $3\times3$, $2\times2$},7.2/2/{6\times6\times128}/{128, $3\times3$, $2\times2$},10.6/3/{4\times4\times192}/{192, $2\times2$, $1\times1$},13.9/4/{3\times3\times192}/{192, $2\times2$, $1\times1$},17.2/5/{2\times2\times128}/{128, $2\times2$, $1\times1$}}
+  \node[lab,anchor=north] at (\x,-1.65) {\textbf{Conv\n}\\$\o$\\{\normalsize(\s)}};
+\node[lab,font=\normalsize\itshape] at (3.7,-3.85) {(filters, kernel size, stride)};
+\foreach \x/\s in {2.8/{$3\times3$, $1\times1$},6.4/{$2\times2$, $1\times1$},16.0/{$2\times2$, $1\times1$}}
+  \node[lab,anchor=south] at (\x,4.25) {Max Pooling\\{\normalsize(\s)}};
+\node[lab,font=\normalsize\itshape] at (2.8,5.75) {(pool size, stride)};
+
+% fully connected layers
+\foreach \x in {20.6,23.0} {\fill[black!8] (\x,3.4) -- ({\x+2.4-0.35},2.9) -- ({\x+2.4-0.35},-0.9) -- (\x,-1.4) -- cycle;}
+\foreach \x in {20.6,23.0} {
+  \draw[edge,fill=white] ({\x-0.35},-1.4) rectangle ({\x+0.35},3.4);
+  \foreach \y in {3.05,2.5,1.95,1.4,0.85,-0.5,-1.05} \draw[edge,fill=black!22] (\x,\y) circle (0.2);
+  \foreach \y in {0.4,0.18,-0.04} \fill (\x,\y) circle (0.045);
+  \node[lab,anchor=north] at (\x,-1.65) {\textbf{FC}\\2048};}
+\node[lab,anchor=south] at (21.8,3.55) {Dropout\\(0.4)};
+\node[lab,anchor=south] at (24.2,3.55) {Dropout\\(0.4)};
+\draw[flow] (18.6,1.0) -- (20.25,1.0);
+\draw[flow] (20.95,1.0) -- (22.65,1.0);
+\draw[line width=0.9pt] (23.35,1.0) -- (25.05,1.0);
+
+% output
+\foreach \n [count=\i from 0] in {1,...,6} {
+  \draw[line width=0.9pt] (25.05,{3.1-\i*0.84}) -- (25.35,{3.1-\i*0.84});
+  \node[lab,draw,edge,minimum width=1.9cm,minimum height=0.66cm,inner sep=1pt,anchor=west] at (25.35,{3.1-\i*0.84}) {MS\n};}
+\draw[line width=0.9pt] (25.05,3.1) -- (25.05,-1.1);
+\node[lab,anchor=north] at (26.3,-1.65) {\textbf{Classification}\\Softmax};
+\end{tikzpicture}
+\end{document}
