@@ -21,13 +21,13 @@ The network size was chosen by weighing the reconstruction quality against the s
 
 \subsection{SIREN reconstruction}
 
-All 512 cubes were encoded with the final configuration. Training for 60,000 steps raised the mean PSNR of two of the search cubes by only 0.03 dB, which was below the 0.1 dB set beforehand, so 30,000 steps were used. On the region of interest, the reconstructions had a mean PSNR of 30.01 dB, a mean SSIM of 0.670, and a mean SAM of 0.088 rad. A SAM of 0.088 rad is an angle of about 5 degrees, so the shape of the spectra was kept fairly close to the original, while the SSIM points to a larger loss of local detail within the bands. On the nine patches, the PSNR was higher at 31.98 dB and the SAM was lower at 0.053 rad, while the SSIM was about the same at 0.656. The higher PSNR of the patches may be because they lie away from the edge of the ring, where the error was larger.
+All 512 cubes were encoded with the final configuration. Training for 60,000 steps raised the mean PSNR of two of the search cubes by only 0.03 dB, which was below the 0.1 dB set beforehand, so 30,000 steps were used. On the region of interest, the reconstructions had a mean PSNR of 30.01 dB, a mean SSIM of 0.670, and a mean SAM of 0.088 rad. A SAM of 0.088 rad is an angle of about 5 degrees, so the shape of the spectra was kept fairly close to the original, while the SSIM points to a larger loss of local detail within the bands. On the nine patches, the PSNR was higher at 31.98 dB and the SAM was lower at 0.053 rad, while the SSIM was about the same at 0.656. The higher PSNR of the patches may be because they lie away from the edge of the ring, where the error was larger. \cref{tab:appendix-stage-fidelity} gives the scores by maturity stage, and \cref{fig:appendix-error-by-wavelength} shows the error by wavelength.
 
 \cref{fig:siren-reconstruction} shows three cubes, with PSNR values of 26.2, 30.3, and 31.4 dB. The colors come from three bands and are not the true colors of the fruit. The white squares mark the nine patches, and the gray areas are invalid pixels. The error map shows the root mean square error over the 150 bands at each pixel. SIREN preserved the overall shape, color, and larger spots of the fruit in all three cubes, but the fine surface texture became smoother. The error was larger around the dark spots and near the edge of the ring. This agrees with \citet{essakine2025}, who report that SIREN can still miss some high-frequency detail.
 
 \figureslot{fig:siren-reconstruction}{figure7_siren_reconstruction}{Raw and SIREN-decoded regions of the cubes with the lowest, median, and highest PSNR.}
 
-The conversion from FP32 to FP16 halved the stored size and lowered the mean PSNR by only 0.001 dB. The largest change in any cube was 0.012 dB. Storing the weights at 16-bit precision therefore came at almost no loss in quality. The directly decoded patches were also identical to the same pixels of the global reconstruction in all 512 cubes. The patches can therefore be obtained without decoding the whole region and with no added error.
+The conversion from FP32 to FP16 halved the stored size and lowered the mean PSNR by only 0.001 dB, as shown in \cref{tab:appendix-fp16-fp32}. The largest change in any cube was 0.012 dB. Storing the weights at 16-bit precision therefore came at almost no loss in quality. The directly decoded patches were also identical to the same pixels of the global reconstruction in all 512 cubes. The patches can therefore be obtained without decoding the whole region and with no added error.
 
 \subsection{PCA components}
 
@@ -75,7 +75,7 @@ Standardization alone had the highest mean score, at 0.710, and was selected. It
 
 \input{tables/classification-scores}
 
-\cref{fig:macro-f1-by-seed} shows the macro F1-score per cube of all 40 runs. Each point is one run, and the bars show the mean and one standard deviation on each side. The scores changed noticeably with the random seed. The Raw runs alone ranged from 0.69 to 0.80, and the points of the four datasets overlap. A single run per dataset would therefore not be enough to compare them. For this reason, the datasets are compared using all ten seeds.
+\cref{fig:macro-f1-by-seed} shows the macro F1-score per cube of all 40 runs, and \cref{tab:appendix-seed-scores} lists the scores. Each point is one run, and the bars show the mean and one standard deviation on each side. The scores changed noticeably with the random seed. The Raw runs alone ranged from 0.69 to 0.80, and the points of the four datasets overlap. A single run per dataset would therefore not be enough to compare them. For this reason, the datasets are compared using all ten seeds.
 
 \figureslot{fig:macro-f1-by-seed}{figure11_macro_f1_by_seed}{Macro F1-score of the four datasets over the ten seeds.}
 

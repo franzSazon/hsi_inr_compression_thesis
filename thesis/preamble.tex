@@ -116,5 +116,17 @@
     \caption{#5}\label{#3}
   \end{figure}}
 
+% ---- appendices: tables and figures are numbered on their own -----------------
+%      Captions read "Appendix Table 1." and "Appendix Fig. 1."
+\crefname{apptable}{Appendix Table}{Appendix Tables}
+\crefname{appfigure}{Appendix Figure}{Appendix Figures}
+\newcommand{\appendixnumbering}{%
+  \setcounter{table}{0}\setcounter{figure}{0}%
+  \renewcommand{\tablename}{Appendix Table}%
+  \renewcommand{\figurename}{Appendix Fig.}%
+  \renewcommand{\theHtable}{appendix.\arabic{table}}%
+  \renewcommand{\theHfigure}{appendix.\arabic{figure}}%
+  \crefalias{table}{apptable}\crefalias{figure}{appfigure}}
+
 % ---- project macros (add your notation here) ---------------------------------
 % \newcommand{\Hcube}{\mathcal{X}}
