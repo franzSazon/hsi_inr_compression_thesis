@@ -23,7 +23,7 @@ config:
 ---
 flowchart TB
     start(["Start of the<br/>&ensp;Implementation Phase&ensp;"]) --> load[Load the HSI Cubes]
-    load --> prep["Preprocessing: Crop the<br/>Region and Clip the Values"]
+    load --> prep["Pre-processing: Crop the<br/>Region and Clip the Values"]
     prep --> build["Construct the SIREN MLP"]
     build --> enc["Encoding: Train One SIREN<br/>MLP for Each Cube"]
     enc --> comp["Compression: Quantize Model<br/>Weights to FP16"]

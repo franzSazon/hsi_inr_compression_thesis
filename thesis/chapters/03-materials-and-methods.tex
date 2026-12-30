@@ -5,17 +5,13 @@ This chapter of the study details the research methods and experimental framewor
 
 \figureslot[b][0.72]{fig:methodology-flowchart}{figure1_methodology_flowchart}{Flowchart of the methodology of the study.}
 
-\figureslot{fig:implementation-flowchart}{figure2_implementation_flowchart}{Flowchart of the implementation phase of the study.}
-
 \section{Requirement Phase}
 
 This study was implemented in Python, using the PyTorch framework to develop the deep learning models, SIREN and AlexNet. NumPy was used for data manipulation and for fitting the PCA, Spectral Python was used to read the HSI cubes, and Pillow was used for the JPEG compression. The fidelity metrics and the classification metrics were computed with code written for this study in PyTorch and NumPy. The training of INR models requires ``instance-specific optimization,'' which is computationally intensive. The SIREN encoding, the PCA, and the JPEG compression were therefore run on a computing unit with a 13th Gen Intel Core i7 processor, an NVIDIA RTX 3080 GPU with 10 GB of video memory, and 48 GB of system memory. The classifiers were tuned on Google Colab and trained on a separate computer with an NVIDIA RTX 4060 GPU.
 
 \section{Dataset Acquisition}
 
-The HSI dataset used in this study is the Papaya Fruit Maturity dataset, developed and provided by \citet{garillos2021}. The original dataset consists of 512 hyperspectral images of 253 papaya fruit samples (Carica papaya L.) collected in Taiwan, with each sample manually labeled into one of six maturity stages (MS1-MS6), which serve as the ground truth for the classification task. For each sample, two types of data were acquired: (1) high-resolution visible-light (RGB) images and (2) high-dimensional hyperspectral (HSI) data cubes. The HSI data, which is the focus of this study, was captured using an Imec SNAPSCAN VNIR imaging system. Each HSI cube possesses 150 spectral channels ranging from 470 nm to 900 nm. This high dimensionality results in a large data volume, with raw HSI files of approximately 1.3 GB each, which makes the dataset suitable for evaluating compression.
-
-\figureslot{fig:papaya-hsi-sample}{figure3_papaya_hsi_sample}{Hyperspectral data cube of a sample papaya and the patch locations (Lifted from \citeauthor{garillos2021}, \citeyear{garillos2021}).}
+The HSI dataset used in this study is the Papaya Fruit Maturity dataset, developed and provided by \citet{garillos2021}. The original dataset consists of 512 hyperspectral images of 253 papaya fruit samples (\textit{Carica papaya} L.) collected in Taiwan, with each sample manually labeled into one of six maturity stages (MS1--MS6), which serve as the ground truth for the classification task. For each sample, two types of data were acquired: (1) high-resolution visible-light (RGB) images and (2) high-dimensional hyperspectral (HSI) data cubes. The HSI data, which is the focus of this study, was captured using an Imec SNAPSCAN VNIR imaging system. Each HSI cube possesses 150 spectral channels ranging from 470 nm to 900 nm. This high dimensionality results in a large data volume, with raw HSI files of approximately 1.3 GB each, which makes the dataset suitable for evaluating compression.
 
 \paragraph{Selection of cubes.} This study used 512 cubes from 109 fruits, taken from the original acquisition files. A fruit was scanned on up to four days and from up to four sides, so one fruit can have several cubes. The maturity stage was labeled for each fruit on each day, and 75 of the fruits have cubes in more than one stage. The 512 cubes come from 225 combinations of fruit and day, of which 33 are in the test set. The cubes were selected so that the number of cubes in each maturity stage matches the counts reported by \citet{garillos2021}, which are 64, 74, 88, 80, 101, and 105 for MS1 to MS6. The list of cubes used in their study was not available, so the two sets are not confirmed to be the same.
 
@@ -25,27 +21,31 @@ The HSI dataset used in this study is the Papaya Fruit Maturity dataset, develop
 
 The main contribution of this study is the development of an INR-based compression pipeline and its evaluation for classification. This phase concerns itself with the transformation of HSI data into a compact neural representation and its subsequent reconstruction. \cref{fig:implementation-flowchart} outlines how the study implemented the INR-based compression using SIREN.
 
+\figureslot{fig:implementation-flowchart}{figure2_implementation_flowchart}{Flowchart of the implementation phase of the study.}
+
 \subsection{Loading and preparing HSI cubes}
 
 The initial step involved loading the raw hyperspectral data cubes into the experimental environment. The open-source Python module Spectral Python (SPy) was used to read the .hdr and binary files associated with the ENVI format used in the dataset, ensuring accurate extraction of the 3D spectral cubes. Once the data was loaded, it underwent pre-processing to facilitate the training of the coordinate-based neural networks. The mapping from a pixel position to its full spectrum follows \citet{rezasoltani2023}.
 
 \paragraph{Region of interest and patches.} A fixed region of $1024 \times 1024$ pixels was cut from every cube, starting at column 470 and row 32 of the $2048 \times 1088$ image. Nine patches of $32 \times 32$ pixels were defined inside this region as a three by three grid, with 256 pixels between the corners of neighboring patches. The region size and patch layout follow \citet{garillos2021}, as shown in \cref{fig:papaya-hsi-sample}. The positions are the same for every cube and every compression method, so all methods are compared on the same locations.
 
+\figureslot{fig:papaya-hsi-sample}{figure3_papaya_hsi_sample}{Hyperspectral data cube of a sample papaya and the patch locations (Lifted from \citeauthor{garillos2021}, \citeyear{garillos2021}).}
+
 \paragraph{Grid generation.} A 2D coordinate grid $U$ was generated for the region of interest, where $U = \{(x,y) \mid 1 \le x \le W, 1 \le y \le H\}$ and $W = H = 1024$. These integer pixel locations were then normalized to the domain $[-1, 1] \times [-1, 1]$ to ensure stable gradient propagation within the SIREN network.
 
 \paragraph{Tensor flattening.} The region of each cube, $\mathbf{I} \in \mathbb{R}^{W \times H \times C}$ with $C=150$, was reshaped into a set of training pairs. Each pair consists of a 2D spatial coordinate $(x, y)$ as the input and the corresponding $C$-dimensional spectral signature vector $\mathbf{s} \in \mathbb{R}^{150}$ as the ground truth target. Only valid pixels, as defined below, were used.
 
-\paragraph{Invalid pixels and value range.} A pixel was treated as invalid if any of its 150 bands held a missing or extremely large value. Invalid pixels were set to zero and left out of the SIREN training, the PCA fit, and the fidelity scores. None of the nine patches of any cube contained an invalid pixel. The reflectance values were clipped to the range $[0, 1]$, with no rescaling per cube or per band. For the SIREN only, the clipped values were scaled to $[-1, 1]$ as training targets, and the decoded values were scaled back and clipped to $[0, 1]$.
+\paragraph{Invalid pixels and value range.} A pixel was treated as invalid if any of its 150 bands held a missing or extremely large value. These pixels lie mostly along the circular ring around the imaged area, which can be seen near the corners of the region in \cref{fig:papaya-hsi-sample}. Invalid pixels were set to zero and left out of the SIREN training, the PCA fit, and the fidelity scores. None of the nine patches of any cube contained an invalid pixel. The reflectance values were clipped to the range $[0, 1]$, with no rescaling per cube or per band. For the SIREN only, the clipped values were scaled to $[-1, 1]$ as training targets, and the decoded values were scaled back and clipped to $[0, 1]$.
 
 \subsection{Constructing the SIREN MLP}
 
-Prior to training, the INR model was constructed using a Sinusoidal Representation Network (SIREN) architecture, implemented using the PyTorch deep learning framework. Unlike standard Multi-Layer Perceptrons (MLPs) that rely on piecewise linear activations (e.g., ReLU), this network utilizes periodic sine activation functions to enable the modeling of fine-grained high-frequency details.
+Prior to training, the INR model was constructed using a Sinusoidal Representation Network (SIREN) architecture, implemented using the PyTorch deep learning framework. Unlike standard multilayer perceptrons (MLPs) that rely on piecewise linear activations (e.g., ReLU), this network utilizes periodic sine activation functions to enable the modeling of fine-grained high-frequency details.
 
-\paragraph{Architecture design.} The network is designed as a fully connected MLP consisting of an input layer, multiple hidden layers, and an output layer, as shown in \cref{fig:siren-architecture}.
+\paragraph{Architecture design.} The network was designed as a fully connected MLP consisting of an input layer, multiple hidden layers, and an output layer, as shown in \cref{fig:siren-architecture}.
 
 \figureslot{fig:siren-architecture}{figure4_siren_architecture}{Model architecture diagram of the SIREN MLP.}
 
-\paragraph{Input layer.} Accepts a 2D spatial coordinate vector $(x, y)$, representing the normalized pixel location.
+\paragraph{Input layer.} The input layer accepts a 2D spatial coordinate vector $(x, y)$, representing the normalized pixel location.
 
 \paragraph{Hidden layer.} To determine the size of the network for this papaya dataset, the study explored a constrained search space of MLPs with varying depths and widths. The network structure is defined by two primary hyperparameters: the number of hidden-to-hidden layers after the first layer ($n_h$) and the width of these layers ($w_h$). The search used 24 training cubes, four per maturity stage and each from a different fruit. It first compared network sizes from 0.005 to 0.05 bits per pixel per band (bpppb) at 32-bit precision and depths from 2 to 12 layers, with the width computed from the two. It then compared learning rates from $1 \times 10^{-4}$ to $5 \times 10^{-4}$ and values of $\omega_0$ from 20 to 60. Two smaller sizes, 0.001 and 0.002 bpppb, were added after these two stages. The initial plan was to use the smallest network with a mean PSNR within 0.5 dB and a mean SAM within 0.01 rad of the best one. The final size was then decided by also comparing the reconstructions of each cube, as explained in the results. The final configuration is reported in the results.
 
@@ -55,14 +55,14 @@ Prior to training, the INR model was constructed using a Sinusoidal Representati
 
 As expected from the literature review, this was the most computationally expensive phase of the INR pipeline. In the encoding phase, the SIREN network was trained to learn a continuous implicit representation of the specific hyperspectral data cube. Unlike traditional machine learning training, which seeks to generalize to unseen data, this phase involves ``overfitting'' the network to a single instance of the target HSI cube. A separate network was trained for each of the 512 cubes.
 
-\paragraph{Objective function.} The encoding process is formulated as an optimization problem where the goal is to minimize the difference between the network's predicted spectral signature and the ground-truth spectral values. As in \citet{rezasoltani2023}, the network parameters $\Theta$ were optimized by minimizing the Mean Squared Error (MSE). At each training step, the loss was computed on a random batch of valid pixels:
+\paragraph{Objective function.} The encoding process was formulated as an optimization problem where the goal is to minimize the difference between the network's predicted spectral signature and the ground-truth spectral values. As in \citet{rezasoltani2023}, the network parameters $\Theta$ were optimized by minimizing the Mean Squared Error (MSE). At each training step, the loss was computed on a random batch of valid pixels:
 
 \begin{equation}
   \label{eq:mse-loss}
   \mathcal{L}(\Theta) = \frac{1}{|B|\,C} \sum_{(x,y) \in B} \left\| f_\Theta(x,y) - \tilde{\mathbf{I}}[x,y] \right\|_2^2
 \end{equation}
 
-where:
+\noindent where:
 
 \begin{quote}
 $B$: is the batch of 8,192 coordinates drawn at random from the valid pixels of the region; and
@@ -73,7 +73,7 @@ $f_\Theta(x,y)$: is the spectral vector predicted by the SIREN network at coordi
 
 $\tilde{\mathbf{I}}[x,y] = 2\,\mathbf{I}[x,y] - 1$: is the ground-truth spectral vector at coordinate $(x,y)$, scaled to $[-1, 1]$; and
 
-$\|\cdot\|_2^2$: denotes the squared $L_2$ norm (Euclidean distance).
+$\|\cdot\|_2^2$: denotes the squared $L_2$ norm, which is the squared Euclidean distance between the two vectors.
 \end{quote}
 
 \paragraph{Model training and hyperparameters.} The SIREN network parameters were initialized with the scheme of \citet{sitzmann2020} and optimized using the Adam optimizer, a standard adaptive learning rate algorithm, which was also used by \citet{rezasoltani2023}. The learning rate and $\omega_0$ were fixed to the values selected in the architecture search. Every cube was trained for 30,000 steps with the same settings and the same random seed. Training for 60,000 steps was tested beforehand on two of the search cubes, and was to be used only if it raised the mean PSNR by at least 0.1 dB. Every 500 steps, the PSNR was measured on a fixed random set of 2,048 valid pixels, and the weights with the highest PSNR were kept.
@@ -92,23 +92,23 @@ The decoding phase uses the ability of the INR framework to be queried at select
 
 \paragraph{Direct patch synthesis.} This reconstruction was done for downstream classification. Instead of decoding the whole region, coordinate grids corresponding only to the nine $32 \times 32$ patches were generated, and the network performed a forward pass to predict spectral values only for these locations. The decoded patches keep all 150 bands, so this reduces the data that must be stored and decoded, not the number of spectral dimensions given to the classifier. The directly decoded patches were compared with the same pixels of the global reconstruction to check that both give the same values. These patches were used to assess whether INR-based compression maintains the spatial-spectral information required for classification.
 
-\figureslot{fig:inr-compression-framework}{figure5_inr_compression_framework}{INR-Compression framework diagram.}
+\figureslot{fig:inr-compression-framework}{figure5_inr_compression_framework}{Diagram of the INR-based compression framework.}
 
 \section{Fidelity Evaluation}
 
 To assess the quality of the compression, the reconstructed hyperspectral data was evaluated against the pre-processed original data using three quantitative metrics. These metrics were selected to measure fidelity across three distinct dimensions: pixel-wise intensity accuracy, spatial structural integrity, and spectral shape preservation. Each metric was computed per cube on the valid pixels only, once for the whole region of interest and once for the nine patches, and then averaged over the 512 cubes. The SIREN, PCA, and JPEG reconstructions were scored in the same way.
 
-\paragraph{Peak signal-to-noise ratio (PSNR).} To quantify the pixel-wise reconstruction error, the Peak Signal-to-Noise Ratio (PSNR) is employed. As utilized by \citet{rezasoltani2023} in their baseline study, PSNR measures the ratio between the maximum possible power of a signal and the power of the corrupting noise (reconstruction error). It is defined as:
+\paragraph{Peak signal-to-noise ratio (PSNR).} To quantify the pixel-wise reconstruction error, the Peak Signal-to-Noise Ratio (PSNR) was used. As utilized by \citet{rezasoltani2023} in their baseline study, PSNR measures the ratio between the maximum possible power of a signal and the power of the corrupting noise (reconstruction error). It is defined as:
 
 \begin{equation}
   \label{eq:psnr}
   \mathrm{PSNR} = 10 \cdot \log_{10}\left(\frac{R^2}{\mathrm{MSE}}\right)
 \end{equation}
 
-where:
+\noindent where:
 
 \begin{quote}
-$R$ : the maximum possible pixel value, which is 1.0 for the clipped data; and
+$R$: the maximum possible pixel value, which is 1.0 for the clipped data; and
 
 $\mathrm{MSE}$: the Mean Squared Error between the original data $I$ and the reconstruction $\hat{I}$, calculated as: $\mathrm{MSE} = \frac{1}{N}\sum_{i=1}^{N}(I_i - \hat{I}_i)^2$, where $N$ counts all valid pixels in all bands.
 \end{quote}
@@ -122,7 +122,7 @@ A higher PSNR value indicates a lower reconstruction error and higher image qual
   \mathrm{SSIM}(x, y) = \frac{(2\mu_x\mu_y + C_1)(2\sigma_{xy} + C_2)}{(\mu_x^2 + \mu_y^2 + C_1)(\sigma_x^2 + \sigma_y^2 + C_2)}
 \end{equation}
 
-where:
+\noindent where:
 
 \begin{quote}
 $\mu_x, \mu_y$: the local means of $x$ and $y$; and
@@ -141,7 +141,7 @@ $C_1, C_2$: constants to stabilize the division, set to $0.01^2$ and $0.03^2$.
   \mathrm{SAM}(\mathbf{t}, \mathbf{r}) = \cos^{-1}\left(\frac{\mathbf{t} \cdot \mathbf{r}}{\|\mathbf{t}\|_2 \|\mathbf{r}\|_2}\right)
 \end{equation}
 
-where:
+\noindent where:
 
 \begin{quote}
 $\mathbf{t} \cdot \mathbf{r}$: the dot product of the vectors; and
@@ -163,11 +163,11 @@ Following the implementation of the compression pipeline, the study prepared fou
 
 \section{Image Classification}
 
-To evaluate the downstream usability of the compressed HSI data, a deep learning image classification experiment was conducted. Specifically, this experiment involved a multi-class classification task where the model was trained to categorize the papaya samples into one of six distinct maturity stages (MS), labeled as MS1 through MS6. These stages represent the progressive ripening of the fruit, ranging from the earliest stage of maturity (MS1) to the overripe stage (MS6), and are distinguished by the change of the fruit peel from green to yellow \citep{garillos2021}. This classification workflow was executed independently on the four datasets: the original patches, the INR reconstructions, the PCA scores, and the JPEG reconstructions. The goal of this phase is not to develop a new state-of-the-art classifier, but to use a standard benchmark model to assess whether the INR-reconstructed data retains sufficient discriminative information compared to the original data.
+To evaluate the downstream usability of the compressed HSI data, a deep learning image classification experiment was conducted. Specifically, this experiment involved a multi-class classification task where the model was trained to categorize the papaya samples into one of six distinct maturity stages (MS), labeled as MS1 through MS6. These stages represent the progressive ripening of the fruit, ranging from the earliest stage of maturity (MS1) to the overripe stage (MS6), and are distinguished by the change of the fruit peel from green to yellow \citep{garillos2021}. This classification workflow was executed independently on the four datasets: the original patches, the INR reconstructions, the PCA scores, and the JPEG reconstructions. The goal of this phase was not to develop a new state-of-the-art classifier, but to use a standard benchmark model to assess whether the INR-reconstructed data retains sufficient discriminative information compared to the original data.
 
 \figureslot{fig:alexnet-diagram}{figure6_alexnet_architecture}{AlexNet model diagram for a papaya hypercube (Adapted from \citeauthor{garillos2021}, \citeyear{garillos2021}).}
 
-\paragraph{Classification model.} This study employs AlexNet, the pioneering Convolutional Neural Network (CNN) architecture that revolutionized visual object recognition in 2012 \citep{zaidi2022}. The version used is the MD-AlexNet of \citet{garillos2021}, without the three visible-light channels of their input. As shown in \cref{fig:alexnet-diagram}, the network is composed of eight learned layers: five convolutional layers followed by three fully connected (dense) layers. The first two convolutional layers have 48 and 128 filters with $3 \times 3$ kernels and a stride of 2, and the next three have 192, 192, and 128 filters with $2 \times 2$ kernels and a stride of 1. Max Pooling follows the first, second, and fifth convolutional layers. Rectified Linear Unit (ReLU) activations are applied after every convolutional layer and after the first two fully connected layers, which have 2,048 units each. To reduce overfitting, Dropout with a rate of 0.4 is applied to these two layers. The final output layer is a Softmax classifier with six neurons, corresponding to the probabilities of the six papaya maturity stages (MS1--MS6). The first layer takes 150 input channels for the Raw, SIREN, and JPEG datasets and $k$ for the PCA dataset. The rest of the network is the same for all four.
+\paragraph{Classification model.} This study used AlexNet, the pioneering Convolutional Neural Network (CNN) architecture that revolutionized visual object recognition in 2012 \citep{zaidi2022}. The version used is the MD-AlexNet of \citet{garillos2021}, without the three visible-light channels of their input. As shown in \cref{fig:alexnet-diagram}, the network is composed of eight learned layers: five convolutional layers followed by three fully connected (dense) layers. The first two convolutional layers have 48 and 128 filters with $3 \times 3$ kernels and a stride of 2, and the next three have 192, 192, and 128 filters with $2 \times 2$ kernels and a stride of 1. Max Pooling follows the first, second, and fifth convolutional layers. Rectified Linear Unit (ReLU) activations are applied after every convolutional layer and after the first two fully connected layers, which have 2,048 units each. To reduce overfitting, Dropout with a rate of 0.4 is applied to these two layers. The final output layer is a Softmax classifier with six neurons, corresponding to the probabilities of the six papaya maturity stages (MS1--MS6). The first layer takes 150 input channels for the Raw, SIREN, and JPEG datasets and $k$ for the PCA dataset. The rest of the network is the same for all four.
 
 As noted by \citet{garillos2021}, AlexNet has only eight layers, which makes it faster to train and suitable for real-time applications. By using the same classifier and the same training settings for all four datasets, the study keeps the input data as the main variable affecting performance.
 
@@ -181,14 +181,14 @@ As noted by \citet{garillos2021}, AlexNet has only eight layers, which makes it 
 
 The final phase of the study involved a quantitative assessment of the proposed framework. To determine whether the INR-based compression is a viable alternative to traditional methods, the experimental results were evaluated across two distinct dimensions: Classification Performance and Computational Efficiency. This comparative analysis measured the proposed INR framework against the PCA baseline, the JPEG compression, and the original patches to describe the trade-offs between storage compactness, reconstruction fidelity, and downstream usability. The classification metrics are reported as the mean and standard deviation over the ten seeds.
 
-\paragraph{Overall accuracy (OA).} Defined as the ratio of correctly classified samples to the total number of samples. While intuitive, \citet{tharwat2021} notes that accuracy can be misleading for imbalanced datasets, necessitating the use of additional metrics.
+\paragraph{Overall accuracy (OA).} Overall accuracy is the ratio of correctly classified samples to the total number of samples. While intuitive, \citet{tharwat2021} notes that accuracy can be misleading for imbalanced datasets, necessitating the use of additional metrics.
 
 \begin{equation}
   \label{eq:accuracy}
   \mathrm{Accuracy} = \frac{1}{N}\sum_{m=1}^{6} \mathrm{TP}_m
 \end{equation}
 
-where $\mathrm{TP}_m$ is the number of correctly classified samples of stage $m$ and $N$ is the total number of samples.
+\noindent where $\mathrm{TP}_m$ is the number of correctly classified samples of stage $m$ and $N$ is the total number of samples.
 
 \paragraph{Precision (positive predictive value).} This metric measures the proportion of positive identifications that were actually correct. Precision, recall, and the F1-score were computed for each maturity stage, with that stage as the positive class and all others as the negative class, and then averaged over the six stages with equal weight.
 
@@ -211,7 +211,7 @@ where $\mathrm{TP}_m$ is the number of correctly classified samples of stage $m$
   \mathrm{F1} = 2 \cdot \frac{\mathrm{Precision} \cdot \mathrm{Recall}}{\mathrm{Precision} + \mathrm{Recall}}
 \end{equation}
 
-\paragraph{Receiver operating characteristic - area under curve (ROC-AUC).} To evaluate the discriminative ability of the classifier across different decision thresholds, the ROC-AUC score is utilized. The ROC curve plots the True Positive Rate against the False Positive Rate ($\mathrm{FPR} = 1 - \mathrm{Specificity}$) at various threshold settings \citep{tharwat2021}. Since this is a multi-class problem (MS1--MS6), the AUC is calculated using a One-vs-Rest (OvR) strategy. For each maturity stage, the class is treated as ``positive'' while all other stages are treated as ``negative.'' The final AUC score is reported as the macro-average across all six classes, providing a scalar value representing the model's aggregate discriminative capability independent of specific decision thresholds \citep{tharwat2021}.
+\paragraph{Receiver operating characteristic, area under the curve (ROC-AUC).} To evaluate the discriminative ability of the classifier across different decision thresholds, the ROC-AUC score was used. The ROC curve plots the True Positive Rate against the False Positive Rate ($\mathrm{FPR} = 1 - \mathrm{Specificity}$) at various threshold settings \citep{tharwat2021}. Since this is a multi-class problem (MS1--MS6), the AUC was calculated using a One-vs-Rest (OvR) strategy. For each maturity stage, the class was treated as ``positive'' while all other stages were treated as ``negative.'' The final AUC score was reported as the macro-average across all six classes, providing a scalar value representing the model's aggregate discriminative capability independent of specific decision thresholds \citep{tharwat2021}.
 
 \paragraph{Additional measures.} Three more measures were recorded. Top-2 accuracy is the share of samples whose true stage is among the two stages with the highest predicted probabilities. The F1-score of each maturity stage shows which stages are harder to classify. Confusion matrices show which stages are mistaken for one another, and were summed over the ten seeds for each dataset.
 
@@ -221,9 +221,9 @@ where $\mathrm{TP}_m$ is the number of correctly classified samples of stage $m$
 
 \subsection{Computational efficiency metrics}
 
-To evaluate practical feasibility, computational efficiency metrics were recorded for the proposed INR framework, the PCA baseline, the JPEG compression, and the original patches. This assessment aims to quantify the trade-offs of the ``slow encoding, fast decoding'' nature of INRs relative to the costs of the other methods. The training time and the peak GPU memory of the classifier were also recorded for each dataset. The following specific metrics were recorded:
+To evaluate practical feasibility, computational efficiency metrics were recorded for the proposed INR framework, the PCA baseline, the JPEG compression, and the original patches. This assessment aimed to quantify the trade-offs of the ``slow encoding, fast decoding'' nature of INRs relative to the costs of the other methods. The training time and the peak GPU memory of the classifier were also recorded for each dataset. The following specific metrics were recorded:
 
-\paragraph{Compression ratio (CR).} The ratio of the uncompressed data size to the compressed data size.
+\paragraph{Compression ratio (CR).} This is the ratio of the uncompressed data size to the compressed data size.
 
 \begin{equation}
   \label{eq:cr}
@@ -232,6 +232,6 @@ To evaluate practical feasibility, computational efficiency metrics were recorde
 
 The original region is the $1024 \times 1024 \times 150$ region of interest stored as 32-bit values, not the full file of the cube. The stored representation is the FP16 weights for the SIREN, the 150 image files for JPEG, and the $k$ scores of every pixel of the region as 32-bit values for PCA. The PCA components are shared by all cubes and are not counted in the ratio. The map of valid pixels is also not counted for any method. The methods were not matched on stored size, so their fidelity and classification scores are not compared at equal storage.
 
-\paragraph{Encoding time.} The wall-clock time (in seconds) required to compress one cube, not including the loading of the cube, the scoring, and the saving of files. For the SIREN, this is the training of the network, including the PSNR checks every 500 steps. For PCA, this is the projection of the region into the $k$ component scores. The fit of the PCA is done once for all cubes, so its time is reported separately. For JPEG, this is the conversion to 8-bit values and the coding of the 150 bands on one processor core. The JPEG times were measured while the runs for two quality settings were ongoing on the same computer. The original patches are not compressed, so the time to read a cube, pre-process it, and extract the patches is reported instead.
+\paragraph{Encoding time.} This is the wall-clock time (in seconds) required to compress one cube, not including the loading of the cube, the scoring, and the saving of files. For the SIREN, this is the training of the network, including the PSNR checks every 500 steps. For PCA, this is the projection of the region into the $k$ component scores. The fit of the PCA is done once for all cubes, so its time is reported separately. For JPEG, this is the conversion to 8-bit values and the coding of the 150 bands on one processor core. The JPEG times were measured while the runs for two quality settings were ongoing on the same computer. The original patches are not compressed, so the time to read a cube, pre-process it, and extract the patches is reported instead.
 
-\paragraph{Decoding time.} The wall-clock time (in seconds) required to turn the stored representation back into reflectance values. For the SIREN, this is the forward pass through the network, measured separately for the whole region and for the nine patches only. For PCA, this is the ``inverse transform'' that reconstructs the 150 bands of the region from the scores. The PCA classifier uses the scores directly and does not need this step. For JPEG, this is the decoding of all 150 bands of the region, since the patches are cut only after decoding. The original patches have no decoding step.
+\paragraph{Decoding time.} This is the wall-clock time (in seconds) required to turn the stored representation back into reflectance values. For the SIREN, this is the forward pass through the network, measured separately for the whole region and for the nine patches only. For PCA, this is the ``inverse transform'' that reconstructs the 150 bands of the region from the scores. The PCA classifier uses the scores directly and does not need this step. For JPEG, this is the decoding of all 150 bands of the region, since the patches are cut only after decoding. The original patches have no decoding step.
