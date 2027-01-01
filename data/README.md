@@ -1,67 +1,95 @@
-# data/
+# Papaya dataset
 
-Raw and processed hyperspectral data live here but are **not tracked by Git**. The only tracked data files are this README and `HSI_DATASET_master.csv`, the index of the dataset.
+This folder holds the index of the hyperspectral dataset and the split used in the study. The images themselves are not in this repository. The word cube is used here for one hyperspectral image, since it has two spatial dimensions and one spectral dimension.
 
-## Origin
+| Item | Value |
+|---|---|
+| Cubes | 512 |
+| Fruits | 109 |
+| Classes | Six maturity stages, MS1 to MS6 |
+| Cube size | 1088 lines x 2048 samples x 150 bands |
+| Spectral range | 470 to 900 nm |
+| Total size | About 684 GB |
 
-- Dataset: Papaya Fruit Maturity hyperspectral dataset, Garillos-Manliguez and Chiang (2021), *Sensors* 21(4):1288.
-- Copy used here: obtained from the adviser's hard drive (the original acquisition files), not downloaded from a public release.
-- Sensor: Imec SNAPSCAN VNIR, 150 bands, 470 to 900 nm.
-- Selection: 512 cubes, chosen so that the class counts match Table 1 of the paper (MS1 to MS6 = 64 / 74 / 88 / 80 / 101 / 105). The paper's own list of cubes was not available, so this is a matched selection and not a verified reproduction of the paper's exact set.
-- The 78 cubes of the earlier formal dataset were kept, and 434 cubes were added from the adviser's drive. Cubes with conflicting labels or conflicting file versions were left out.
-- The cubes were copied only. The adviser's drive was not modified.
+## Source
 
-## Layout
+The cubes come from the papaya dataset of Garillos-Manliguez and Chiang (2021), *Sensors*, 21(4), 1288, https://doi.org/10.3390/s21041288. They were recorded with an Imec SNAPSCAN VNIR camera. The copy used here came from the original files of the thesis adviser, who is the first author of that paper, and not from a public release.
+
+## Selection
+
+The cubes were chosen so that the number per stage matches Table 1 of the paper. The list of cubes used in the paper was not available, so this is a matched selection and not a confirmed copy of the same set. Cubes with conflicting labels or conflicting file versions were not added.
+
+| `Origin` | Cubes | Meaning |
+|---|---:|---|
+| `original_78` | 64 | Kept from an earlier set of 78 cubes |
+| `added` | 434 | Added to reach the class counts of the paper |
+| `replacement` | 14 | Cubes of the same stages that replaced the other 14 cubes of the earlier set |
+
+## Split
+
+The cubes are split 70/15/15 by fruit, with seed 42. No fruit appears in more than one set.
+
+| Set | Fruits | Cubes | MS1 | MS2 | MS3 | MS4 | MS5 | MS6 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| `train` | 75 | 356 | 45 | 54 | 60 | 54 | 67 | 76 |
+| `val` | 17 | 78 | 10 | 10 | 14 | 12 | 19 | 13 |
+| `test` | 17 | 78 | 9 | 10 | 14 | 14 | 15 | 16 |
+| Total | 109 | 512 | 64 | 74 | 88 | 80 | 101 | 105 |
+
+The same fruit was scanned on several days and sides, and 75 fruits have cubes in more than one stage. Any new split should therefore use `Sample_ID`. A split by cube or by patch would place the same fruit in both the training and test sets.
+
+## Files and folders
+
+Only the first three files are in the repository. The cube folders show where the code expects the data.
 
 ```
 data/
-  README.md                 tracked
-  HSI_DATASET_master.csv    tracked, index of all 512 cubes
-  pap001_d1_s1/             one folder per cube, not tracked
-    pap001_d1_s1.hdr
-    pap001_d1_s1.raw
-  pap001_d1_s2/
-  ...
+  README.md
+  HSI_DATASET_master.csv      index of the 512 cubes
+  split_70_15_15.csv          set of each cube, same as the Split column of the index
+  train/
+    pap006_d3_s1/
+      pap006_d3_s1.hdr
+      pap006_d3_s1.raw
+    ...
+  val/
+  test/
 ```
 
-Folder and file names follow `pap<Sample_ID>_d<Day>_s<Side>`:
+Cube names follow `pap<fruit>_d<day>_s<side>`:
 
-- `pap###`: the physical fruit (Sample_ID, 1 to 115, three digits).
-- `d#`: measurement day. Day 1 is the baseline, then days 3, 5 and 7.
-- `s#`: the side of the fruit that was scanned (1 to 4).
+- `pap006` is the fruit, from the `Sample_ID` column. The numbers are not continuous.
+- `d3` is the measurement day, which is 1, 3, 5 or 7. Day 1 is the first measurement.
+- `s1` is the scanned side of the fruit, from 1 to 4.
 
-Each cube is an ENVI file pair: 1088 lines x 2048 samples x 150 bands, float32, BSQ interleave, byte order 0. Each `.raw` file is 1,336,934,400 bytes. All 512 cubes together are about 684 GB.
+Each cube is a pair of ENVI files in float32, with BSQ interleave and byte order 0. Each `.raw` file has 1,336,934,400 bytes.
 
-## Master CSV columns
+## Columns of the index
 
-`HSI_DATASET_master.csv` has one row per cube (512 rows, UTF-8, no BOM). Read it with `pd.read_csv("data/HSI_DATASET_master.csv")`.
+`HSI_DATASET_master.csv` has one row per cube. It can be read from the repository folder with `pd.read_csv("data/HSI_DATASET_master.csv")`.
 
 | Column | Meaning |
 |---|---|
-| `Cube_ID` | Cube name, same as its folder and file stem |
-| `Sample_ID` | Physical fruit. Use this to group splits |
-| `Day` | Measurement day (1, 3, 5, 7) |
-| `Side` | Scanned side (1 to 4) |
-| `Label_6Class` | Maturity class, 1 to 6 |
-| `Stage` | `MS1` to `MS6`, same as `Label_6Class` |
-| `Stage_name` | Breaker, 1/4 ripe, 1/2 ripe, 3/4 ripe, Fully ripe, Overripe |
-| `Hdr_path`, `Raw_path` | Paths relative to `data/` |
+| `Cube_ID` | Name of the cube, same as its folder and files |
+| `Sample_ID` | Number of the fruit |
+| `Day`, `Side` | Measurement day and scanned side |
+| `Label_6Class` | Maturity stage as a number from 1 to 6 |
+| `Stage` | The same stage written as `MS1` to `MS6` |
+| `Stage_name` | Breaker, 1/4 ripe, 1/2 ripe, 3/4 ripe, Fully ripe or Overripe |
+| `Hdr_path`, `Raw_path` | Paths of the two files, starting from `data/` |
 | `Raw_bytes` | Size of the `.raw` file |
-| `Lines`, `Samples`, `Bands` | Cube shape from the header |
-| `Data_type`, `Interleave`, `Byte_order`, `Header_offset` | ENVI header fields (data type 4 is float32) |
-| `Wavelength_min_nm`, `Wavelength_max_nm`, `N_wavelengths` | Spectral range from the header |
+| `Lines`, `Samples`, `Bands` | Shape of the cube |
+| `Data_type`, `Interleave`, `Byte_order`, `Header_offset` | ENVI header fields, where data type 4 is float32 |
+| `Wavelength_min_nm`, `Wavelength_max_nm`, `N_wavelengths` | Spectral range and number of bands |
 | `Integration_time_ms`, `Acquired_utc` | Acquisition fields from the header |
-| `Origin` | `original_78` (earlier formal dataset) or `added` |
-| `Original_folder` | Old folder name for the 78 renamed cubes |
-| `Source_raw` | Path on the adviser's drive for added cubes. Only meaningful on that drive |
-| `Verified` | How the copy was checked: `edges`, `size` or `exists` |
+| `Origin` | `original_78`, `added` or `replacement`, as described under Selection |
+| `Original_folder` | Earlier folder name of the 64 `original_78` cubes |
+| `Source_raw` | Path of the source file on the adviser's drives, for the `added` and `replacement` cubes |
+| `Verified` | How the copy was checked. `edges` means the file size and the SHA-256 of the first and last 8 MB, `size` means the file size only, and `exists` means that the file was present |
+| `Split` | `train`, `val` or `test` |
 
-Labels belong to a fruit on a given day, so every side scanned in one session has the same label. The 4-class scheme used in the adviser's older workbook is not MS1 to MS4 and is not included.
+A label belongs to a fruit on a given day, so all sides scanned on that day have the same label.
 
-## Splitting
+## Access
 
-The same fruit appears on several days and sides, and 75 fruits have cubes in more than one stage. Split by `Sample_ID`, never by cube or patch, or fruit-level information leaks between train, validation and test sets.
-
-## Where the data lives
-
-The cubes exist only on the high computing unit (Windows), where all notebook and Python work runs. The home machine (WSL) is used for the LaTeX thesis and only has this README and the master CSV after a `git pull`. Do not `git add` the cube folders. The `.gitignore` rules `data/*`, `*.hdr` and `*.raw` keep them out.
+The cubes are not included because of their size and because they are not public. They should not be added to the repository. The rules `data/*`, `*.hdr` and `*.raw` in `.gitignore` keep them out.
