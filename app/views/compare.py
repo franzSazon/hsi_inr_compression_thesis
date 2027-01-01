@@ -1,12 +1,15 @@
+import base64
+import io
+
 import altair as alt
 import numpy as np
 import pandas as pd
 import streamlit as st
+from PIL import Image
 
-from common import RGB_BANDS, SAMPLES, STAGES, VERSIONS, WAVELENGTHS, color_scale, stretch
+from common import RGB_BANDS, SAMPLES, STAGES, VERSIONS, WAVELENGTHS, caption, color_scale, page_head, stretch
 
-st.title("Compare the methods")
-st.markdown("The same patches of one papaya, uncompressed and after each method. These patches are what the classifier works with.")
+page_head("Compare methods", "The same patches of one papaya are shown before compression and after each method, with the spectra and the spatial detail that each method keeps.")
 
 files = {f.stem: f for f in sorted(SAMPLES.glob("pap*.npz"))}
 if not files:
@@ -27,13 +30,13 @@ cube = a.selectbox("Papaya image", order, format_func=lambda k: f"{samples[k]['s
 patch = b.selectbox("Patch", ["All nine"] + [f"Patch {i}" for i in range(1, 10)])
 z = samples[cube]
 bands = z["bands"].tolist()
-options = ["False colour"] + [f"{WAVELENGTHS[k]:.0f} nm" for k in bands]
+options = ["False color"] + [f"{WAVELENGTHS[k]:.0f} nm" for k in bands]
 view = c.selectbox("Show", options)
-chosen = [bands.index(k) for k in RGB_BANDS] if view == "False colour" else [options.index(view) - 1]
+chosen = [bands.index(k) for k in RGB_BANDS] if view == "False color" else [options.index(view) - 1]
 
 
 def picture(values):
-    """Nine patches in their three by three order, or one, enlarged without smoothing."""
+    """Nine patches in their three by three order, or one, as a PNG in text form. The page enlarges it without smoothing."""
     reference = z["raw"][..., chosen].astype(np.float32)
     x = stretch(values[..., chosen].astype(np.float32), reference)
     if patch == "All nine":
@@ -45,43 +48,59 @@ def picture(values):
     else:
         x = x[int(patch.split()[1]) - 1]
     x = np.repeat(x, 3, axis=2) if x.shape[-1] == 1 else x
-    n = 640 // len(x)
-    return x.repeat(n, axis=0).repeat(n, axis=1)
+    file = io.BytesIO()
+    Image.fromarray((255 * x).round().astype(np.uint8)).save(file, "PNG")
+    return "data:image/png;base64," + base64.b64encode(file.getvalue()).decode()
 
 
-for column, (key, name) in zip(st.columns(4), VERSIONS.items()):
-    column.markdown(f"**{name}**")
-    column.image(picture(z[key]), width="stretch")
-    column.caption("The original" if key == "raw" else f"PSNR against Raw {float(z[f'{key}_psnr']):.1f} dB")
-st.markdown("SIREN looks smooth, JPEG shows blocks of 8 x 8 pixels, and PCA keeps most of the grain of the original.")
+def note(key):
+    return "Original" if key == "raw" else f"PSNR {float(z[f'{key}_psnr']):.1f} dB"
 
-st.subheader("Mean spectrum of the patch")
+
+st.html('<div class="patches">' + "".join(
+    f'<div><b>{name}</b><img src="{picture(z[key])}" alt="Patches, {name}">{note(key)}</div>'
+    for key, name in VERSIONS.items()) + "</div>")
+what = "The nine patches" if patch == "All nine" else patch
+caption("Figure 1", f"{what} of image {cube}, stage {z['stage']}, {'in false color' if view == 'False color' else 'at ' + view}. PSNR is measured against Raw over the nine patches. "
+                    "SIREN smooths the patches, JPEG shows blocks of 8 x 8 pixels, and PCA keeps most of the grain of the original.")
+
+st.header("1. Mean spectrum")
 index = 4 if patch == "All nine" else int(patch.split()[1]) - 1
-st.caption("Patch 5, the middle one" if patch == "All nine" else patch)
-spectra = pd.concat([pd.DataFrame({"Wavelength, nm": WAVELENGTHS, "Reflectance": z[f"{k}_mean"][index], "Version": n}) for k, n in VERSIONS.items()])
-st.altair_chart(alt.Chart(spectra).mark_line().encode(
-    x=alt.X("Wavelength, nm:Q", scale=alt.Scale(domain=[470, 900])), y="Reflectance:Q", color=alt.Color("Version:N", scale=color_scale(VERSIONS.values()), legend=alt.Legend(orient="top", title=None)),
-    strokeDash=alt.StrokeDash("Version:N", scale=alt.Scale(domain=list(VERSIONS.values()), range=[[1, 0], [6, 3], [2, 2], [8, 2, 2, 2]]), legend=None),
-    tooltip=["Version", alt.Tooltip("Wavelength, nm:Q", format=".0f"), alt.Tooltip("Reflectance:Q", format=".3f")]).properties(height=300), width="stretch")
+spectra = pd.concat([pd.DataFrame({"Wavelength, nm": WAVELENGTHS, "Reflectance": z[f"{k}_mean"][index], "Difference": z[f"{k}_mean"][index] - z["raw_mean"][index], "Version": n}) for k, n in VERSIONS.items()])
+compressed = list(VERSIONS.values())[1:]
+x = alt.X("Wavelength, nm:Q", scale=alt.Scale(domain=[470, 900]), axis=alt.Axis(grid=False, tickCount=5))
+left, right = st.columns(2, gap="large")
+left.markdown("**Raw**")
+left.altair_chart(alt.Chart(spectra[spectra.Version == "Raw"]).mark_line(strokeWidth=2.5).encode(
+    x=x, y=alt.Y("Reflectance:Q", axis=alt.Axis(tickCount=5)), color=alt.Color("Version:N", scale=color_scale(["Raw"]), legend=None),
+    tooltip=[alt.Tooltip("Wavelength, nm:Q", format=".0f"), alt.Tooltip("Reflectance:Q", format=".3f")]).properties(height=300), width="stretch")
+right.markdown("**Difference from Raw**")
+right.altair_chart(alt.Chart(spectra[spectra.Version != "Raw"]).mark_line(strokeWidth=2).encode(
+    x=x, y=alt.Y("Difference:Q", title="Difference in reflectance", axis=alt.Axis(tickCount=5)),
+    color=alt.Color("Version:N", scale=color_scale(compressed), legend=alt.Legend(orient="top", title=None)),
+    tooltip=["Version", alt.Tooltip("Wavelength, nm:Q", format=".0f"), alt.Tooltip("Difference:Q", format=".4f")]).properties(height=300), width="stretch")
+largest = spectra.Difference.abs().max()
+caption("Figure 2", f"Mean spectrum of patch {index + 1}{', the middle one' if index == 4 else ''}. The right side shows the difference on its own scale, because the four spectra overlap when they are drawn together. "
+                    f"The largest difference for this patch is {largest:.3f}.")
 
 if (SAMPLES / "detail_kept.csv").is_file():
-    st.subheader("How much detail is kept")
+    st.header("2. Spatial detail")
     detail = pd.read_csv(SAMPLES / "detail_kept.csv")
     detail["Version"] = detail.version.map(VERSIONS)
     names = list(VERSIONS.values())[1:]
-    for column, field, title in zip(st.columns(2, gap="large"), ("kept", "agreement"), ("Amount of variation, share of Raw", "Agreement with Raw")):
-        base = alt.Chart(detail).encode(x=alt.X("cycles_per_pixel:Q", title="Broad patterns   <   cycles per pixel   >   pixel to pixel"))
-        band = base.mark_area(opacity=0.18).encode(y=alt.Y(f"{field}_p5:Q", title=None), y2=f"{field}_p95:Q", color=alt.Color("Version:N", scale=color_scale(names), legend=alt.Legend(orient="top", title=None, symbolOpacity=1, symbolType="stroke", symbolStrokeWidth=3)))
+    for column, field, title in zip(st.columns(2, gap="large"), ("kept", "agreement"), ("Variation kept, as a share of Raw", "Agreement with Raw")):
+        base = alt.Chart(detail).encode(x=alt.X("cycles_per_pixel:Q", title="Spatial frequency, cycles per pixel", axis=alt.Axis(grid=False, tickCount=5)))
+        band = base.mark_area(opacity=0.18).encode(y=alt.Y(f"{field}_p5:Q", title=None, axis=alt.Axis(tickCount=5)), y2=f"{field}_p95:Q", color=alt.Color("Version:N", scale=color_scale(names), legend=alt.Legend(orient="top", title=None, symbolOpacity=1, symbolType="stroke", symbolStrokeWidth=3)))
         line = base.mark_line(point=True, strokeWidth=2.5).encode(y=alt.Y(f"{field}_median:Q", title=None), color=alt.Color("Version:N", scale=color_scale(names)),
                                                               tooltip=["Version", alt.Tooltip("cycles_per_pixel:Q", format=".3f"), alt.Tooltip(f"{field}_median:Q", format=".2f")])
         column.markdown(f"**{title}**")
         column.altair_chart((band + line).properties(height=300), width="stretch")
-    st.caption("Median over the 78 test images, with the 5th to 95th percentile as a band. A value of 1 is the same as Raw.")
-with st.expander("About these pictures"):
+    caption("Figure 3", "Spatial detail over the 78 test images. Low frequencies are broad patterns, and 0.5 is change from one pixel to the next. The lines are medians, and the bands run from the 5th to the 95th percentile. "
+                        "A value of 1 means the same amount of variation as Raw on the left, and the same pattern as Raw on the right.")
+with st.expander("Notes on the patches"):
     st.markdown("""
-- All versions of a papaya share one colour stretch, set from its raw patches.
-- False colour uses the bands nearest 640, 550 and 470 nm. These are not the colours the eye would see.
-- The patches lie 256 pixels apart on the fruit, so neighbours in the picture do not touch on the papaya.
-- PCA rebuilt is the 150 bands made again from the 29 scores. The PCA classifier was trained on the scores.
-- The samples are stored with 8 bits and fewer bands to keep the app small. PSNR and the mean spectra come from the full data.
+- **Color.** All versions of a papaya share one color stretch, set from its Raw patches. False color uses the bands nearest 640, 550 and 470 nm, so these are not the colors that the eye would see.
+- **Position.** The patches lie 256 pixels apart on the fruit, so patches that are side by side in the picture do not touch on the papaya.
+- **PCA rebuilt.** These are the 150 bands made again from the 29 PCA scores. The PCA classifiers were trained on the scores and not on these patches.
+- **Stored samples.** The patches in the app are stored with 8 bits and fewer bands to keep the app small. PSNR and the mean spectra come from the full data.
 """)

@@ -1,4 +1,5 @@
-streamlit>=1.50
+streamlit>=1.51
 altair>=5
 numpy
 pandas
+pillow
